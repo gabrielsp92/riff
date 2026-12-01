@@ -6,6 +6,13 @@ export type GameId = "chord" | "interval" | "trivia";
 
 export const GAME_IDS: GameId[] = ["chord", "interval", "trivia"];
 
+/**
+ * What a round is: one game, or a SHUFFLE that mixes questions from every game.
+ * A shuffle answer still counts toward its source game's item stats and level
+ * progress; only the session record is tagged "shuffle".
+ */
+export type RoundKind = GameId | "shuffle";
+
 export const MAX_LEVEL: Record<GameId, number> = { chord: 5, interval: 5, trivia: 3 };
 
 export const ROUND_LENGTH = 10;
@@ -30,15 +37,21 @@ export interface ItemStat {
   box: number; // Leitner box 0–4: right answer moves up, wrong resets to 0
 }
 
+export interface ThemeTally {
+  total: number;
+  correct: number;
+}
+
 export interface SessionRecord {
   id: string;
-  game: GameId;
+  game: RoundKind;
   level: number;
   startedAt: number; // epoch ms
   durationMs: number;
   total: number;
   correct: number;
   xp: number;
+  breakdown?: Partial<Record<GameId, ThemeTally>>; // shuffle rounds only
 }
 
 export interface DayRecord {
@@ -153,12 +166,14 @@ export interface RoundAnswer {
   itemKey: string; // e.g. "chord:maj7"
   correct: boolean;
   chosenKey?: string; // what the player picked, for the confusion table
+  game?: GameId; // source game — defaults to the round's game (required in shuffle rounds)
+  level?: number; // level it was asked at — defaults to the round's level
 }
 
 export interface RoundResult {
   id: string;
-  game: GameId;
-  level: number;
+  game: RoundKind;
+  level: number; // 0 for shuffle (each answer carries its own level)
   startedAt: number;
   durationMs: number;
   answers: RoundAnswer[];
@@ -169,8 +184,25 @@ export interface RoundOutcome {
   xp: number;
   correct: number;
   total: number;
-  leveledUpTo: number | null;
+  leveledUpTo: number | null; // single-game rounds
+  levelUps: Partial<Record<GameId, number>>; // every game that leveled up (shuffle can unlock several)
   goalJustMet: boolean;
+}
+
+/** Correct/total per source game. */
+export function themeBreakdown(answers: { game: GameId; correct: boolean }[]): Partial<Record<GameId, ThemeTally>> {
+  const out: Partial<Record<GameId, ThemeTally>> = {};
+  for (const a of answers) {
+    const t = out[a.game] ?? { total: 0, correct: 0 };
+    out[a.game] = { total: t.total + 1, correct: t.correct + (a.correct ? 1 : 0) };
+  }
+  return out;
+}
+
+function sourceGame(result: RoundResult, a: RoundAnswer): GameId {
+  const g = a.game ?? result.game;
+  if (g === "shuffle") throw new Error("shuffle answers must name their source game");
+  return g;
 }
 
 export function applyRound(prev: GamesProgress, result: RoundResult, now: number): RoundOutcome {
@@ -194,18 +226,23 @@ export function applyRound(prev: GamesProgress, result: RoundResult, now: number
     }
   }
 
-  const lvl = prev.levels[result.game];
-  let levelState: LevelState = lvl;
-  let leveledUpTo: number | null = null;
-  if (result.level === lvl.unlocked && lvl.unlocked < MAX_LEVEL[result.game]) {
-    const recent = [...lvl.recent, ...result.answers.map((a) => a.correct)].slice(-LEVEL_UP_WINDOW);
+  // Level progress, per source game: answers given at that game's highest
+  // unlocked level feed its level-up window, wherever they were asked.
+  const levels = { ...prev.levels };
+  const levelUps: Partial<Record<GameId, number>> = {};
+  for (const g of GAME_IDS) {
+    const lvl = prev.levels[g];
+    const atTop = result.answers.filter((a) => sourceGame(result, a) === g && (a.level ?? result.level) === lvl.unlocked);
+    if (atTop.length === 0 || lvl.unlocked >= MAX_LEVEL[g]) continue;
+    const recent = [...lvl.recent, ...atTop.map((a) => a.correct)].slice(-LEVEL_UP_WINDOW);
     if (shouldLevelUp(recent)) {
-      leveledUpTo = lvl.unlocked + 1;
-      levelState = { unlocked: leveledUpTo, selected: leveledUpTo, recent: [] };
+      levelUps[g] = lvl.unlocked + 1;
+      levels[g] = { unlocked: lvl.unlocked + 1, selected: lvl.unlocked + 1, recent: [] };
     } else {
-      levelState = { ...lvl, recent };
+      levels[g] = { ...lvl, recent };
     }
   }
+  const leveledUpTo = result.game === "shuffle" ? null : levelUps[result.game] ?? null;
 
   const dayKey = localDayKey(new Date(now));
   const day = prev.days[dayKey] ?? { xp: 0, sessions: 0, goalMet: false };
@@ -221,12 +258,15 @@ export function applyRound(prev: GamesProgress, result: RoundResult, now: number
     total,
     correct,
     xp,
+    ...(result.game === "shuffle"
+      ? { breakdown: themeBreakdown(result.answers.map((a) => ({ game: sourceGame(result, a), correct: a.correct }))) }
+      : {}),
   };
 
   return {
     progress: {
       ...prev,
-      levels: { ...prev.levels, [result.game]: levelState },
+      levels,
       itemStats,
       confusion,
       sessions: [...prev.sessions, session].slice(-MAX_SESSIONS),
@@ -236,6 +276,7 @@ export function applyRound(prev: GamesProgress, result: RoundResult, now: number
     correct,
     total,
     leveledUpTo,
+    levelUps,
     goalJustMet: goalMet && !day.goalMet,
   };
 }

@@ -6,7 +6,7 @@ import { ROUND_LENGTH } from "@/lib/ear/progress";
 import { useGamesProgressStore, useGamesSessionStore } from "@/lib/ear/gamesStore";
 import type { AudioSpec } from "@/lib/ear/games/types";
 import { PianoStrip } from "../shared/PianoStrip";
-import { GAME_META } from "./meta";
+import { GAME_META, SHUFFLE_META } from "./meta";
 import { usePiano } from "./usePiano";
 import { MonoLabel, PrimaryButton } from "./ui";
 
@@ -80,6 +80,7 @@ export function RoundScreen() {
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <div className="flex items-baseline justify-between px-[18px] pt-4">
         <MonoLabel>
+          {round.kind === "shuffle" && `${SHUFFLE_META.title} · `}
           {GAME_META[round.game].title} · LV {round.level}
           {dailyQueue ? ` · DAILY ${3 - dailyQueue.length}/3` : ""}
         </MonoLabel>

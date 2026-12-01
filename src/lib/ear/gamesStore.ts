@@ -1,9 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { generateChordQuestion } from "./games/chordGuess";
-import { generateIntervalQuestion } from "./games/noteDistance";
-import { generateTriviaQuestion } from "./games/trivia";
-import type { GenerateArgs, Question } from "./games/types";
+import { GENERATORS } from "./games";
+import { buildShuffleRound, ShuffleItem } from "./games/shuffle";
+import type { Question } from "./games/types";
 import { createGamesIndexedDbStorage, GAMES_STORAGE_KEY } from "./gamesPersistence";
 import {
   applyRound,
@@ -13,7 +12,10 @@ import {
   GamesProgress,
   GamesSettings,
   MAX_LEVEL,
+  RoundKind,
   ROUND_LENGTH,
+  themeBreakdown,
+  ThemeTally,
 } from "./progress";
 
 // ---------------------------------------------------------------------------
@@ -87,13 +89,16 @@ export type GamesScreen = "home" | "intro" | "round" | "summary" | "stats";
 
 export interface AnsweredQuestion {
   question: Question;
+  level: number;
   chosenKey: string;
   correct: boolean;
 }
 
 export interface RoundState {
-  game: GameId;
-  level: number;
+  kind: RoundKind; // "shuffle" or the single game being played
+  game: GameId; // game of the current question
+  level: number; // level of the current question
+  plan: ShuffleItem[] | null; // shuffle rounds: every question, built up front
   startedAt: number;
   current: Question;
   index: number; // 0-based question number
@@ -103,26 +108,28 @@ export interface RoundState {
 }
 
 export interface RoundSummary {
-  game: GameId;
-  level: number;
+  game: RoundKind;
+  level: number; // 0 for shuffle
   correct: number;
   total: number;
   xp: number;
   leveledUpTo: number | null;
+  levelUps: Partial<Record<GameId, number>>;
+  breakdown: Partial<Record<GameId, ThemeTally>>;
   goalJustMet: boolean;
   missed: AnsweredQuestion[];
 }
 
 interface SessionState {
   screen: GamesScreen;
-  game: GameId;
+  game: RoundKind; // what the intro screen shows
   dailyQueue: GameId[] | null; // remaining games in a daily practice run
   round: RoundState | null;
   summary: RoundSummary | null;
   goHome: () => void;
   openStats: () => void;
-  openIntro: (game: GameId) => void;
-  startRound: (game: GameId, level?: number) => void;
+  openIntro: (game: RoundKind) => void;
+  startRound: (game: RoundKind, level?: number) => void;
   startDaily: () => void;
   continueDaily: () => void;
   answer: (choiceKey: string) => void;
@@ -131,12 +138,6 @@ interface SessionState {
   quitRound: () => void;
   finishDaily: () => void;
 }
-
-const GENERATORS: Record<GameId, (a: GenerateArgs) => Question> = {
-  chord: generateChordQuestion,
-  interval: generateIntervalQuestion,
-  trivia: generateTriviaQuestion,
-};
 
 export const GAME_TITLES: Record<GameId, string> = {
   chord: "CHORD GUESS",
@@ -161,6 +162,30 @@ export const useGamesSessionStore = create<SessionState>((set, get) => ({
   openIntro: (game) => set({ screen: "intro", game, dailyQueue: null }),
 
   startRound: (game, level) => {
+    if (game === "shuffle") {
+      const { progress } = useGamesProgressStore.getState();
+      // Each game is asked at the level the player last chose for it.
+      const levels = Object.fromEntries(GAME_IDS.map((g) => [g, progress.levels[g].selected])) as Record<GameId, number>;
+      const plan = buildShuffleRound({ levels, stats: progress.itemStats, now: Date.now(), rng: Math.random });
+      set({
+        screen: "round",
+        game,
+        summary: null,
+        round: {
+          kind: "shuffle",
+          game: plan[0].game,
+          level: plan[0].level,
+          plan,
+          startedAt: Date.now(),
+          current: plan[0].question,
+          index: 0,
+          answered: [],
+          phase: "asking",
+          replays: 0,
+        },
+      });
+      return;
+    }
     const lv = useGamesProgressStore.getState().progress.levels[game];
     const chosen = Math.max(1, Math.min(level ?? lv.selected, lv.unlocked, MAX_LEVEL[game]));
     if (level !== undefined) useGamesProgressStore.getState().setSelectedLevel(game, chosen);
@@ -169,8 +194,10 @@ export const useGamesSessionStore = create<SessionState>((set, get) => ({
       game,
       summary: null,
       round: {
+        kind: game,
         game,
         level: chosen,
+        plan: null,
         startedAt: Date.now(),
         current: makeQuestion(game, chosen, []),
         index: 0,
@@ -200,7 +227,7 @@ export const useGamesSessionStore = create<SessionState>((set, get) => ({
     if (!r || r.phase !== "asking") return;
     const correct = choiceKey === r.current.answerKey;
     set({
-      round: { ...r, phase: "answered", answered: [...r.answered, { question: r.current, chosenKey: choiceKey, correct }] },
+      round: { ...r, phase: "answered", answered: [...r.answered, { question: r.current, level: r.level, chosenKey: choiceKey, correct }] },
     });
   },
 
@@ -208,8 +235,14 @@ export const useGamesSessionStore = create<SessionState>((set, get) => ({
     const r = get().round;
     if (!r || r.phase !== "answered") return;
     if (r.answered.length < ROUND_LENGTH) {
+      const index = r.index + 1;
+      if (r.plan) {
+        const item = r.plan[index];
+        set({ round: { ...r, index, phase: "asking", game: item.game, level: item.level, current: item.question } });
+        return;
+      }
       const history = r.answered.map((a) => a.question.itemKey);
-      set({ round: { ...r, index: r.index + 1, phase: "asking", current: makeQuestion(r.game, r.level, history) } });
+      set({ round: { ...r, index, phase: "asking", current: makeQuestion(r.game, r.level, history) } });
       return;
     }
     // Round finished: record it.
@@ -219,13 +252,15 @@ export const useGamesSessionStore = create<SessionState>((set, get) => ({
       store.progress,
       {
         id: crypto.randomUUID(),
-        game: r.game,
-        level: r.level,
+        game: r.kind,
+        level: r.kind === "shuffle" ? 0 : r.level,
         startedAt: r.startedAt,
         durationMs: now - r.startedAt,
         answers: r.answered.map((a) => ({
           itemKey: a.question.itemKey,
           correct: a.correct,
+          game: a.question.game,
+          level: a.level,
           // Confusions only make sense where choices are stable item keys.
           chosenKey: a.question.game === "trivia" ? undefined : a.chosenKey,
         })),
@@ -237,12 +272,14 @@ export const useGamesSessionStore = create<SessionState>((set, get) => ({
       screen: "summary",
       round: null,
       summary: {
-        game: r.game,
-        level: r.level,
+        game: r.kind,
+        level: r.kind === "shuffle" ? 0 : r.level,
         correct: outcome.correct,
         total: outcome.total,
         xp: outcome.xp,
         leveledUpTo: outcome.leveledUpTo,
+        levelUps: outcome.levelUps,
+        breakdown: themeBreakdown(r.answered.map((a) => ({ game: a.question.game, correct: a.correct }))),
         goalJustMet: outcome.goalJustMet,
         missed: r.answered.filter((a) => !a.correct),
       },
