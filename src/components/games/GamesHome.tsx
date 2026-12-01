@@ -4,7 +4,7 @@ import { ensureContext } from "@/lib/audioContext";
 import { loadPiano } from "@/lib/ear/sampler";
 import { GAME_IDS, MAX_LEVEL, localDayKey } from "@/lib/ear/progress";
 import { useGamesProgressStore, useGamesSessionStore } from "@/lib/ear/gamesStore";
-import { GAME_META } from "./meta";
+import { GAME_META, SHUFFLE_META } from "./meta";
 import { TodayPanel } from "./TodayPanel";
 import { MonoLabel, PrimaryButton } from "./ui";
 
@@ -64,6 +64,21 @@ export function GamesHome({ showToday = true }: { showToday?: boolean }) {
             </button>
           );
         })}
+        <button
+          onClick={() => openIntro("shuffle")}
+          className="flex min-h-[64px] items-center justify-between border-b-2 border-ink px-[18px] py-3 text-left"
+        >
+          <span>
+            <span className="block font-sans text-[17px] font-extrabold">
+              {SHUFFLE_META.title}
+            </span>
+            <span className="mt-[2px] block text-[12px] text-neutral-700">{SHUFFLE_META.blurb}</span>
+          </span>
+          <span className="ml-3 shrink-0 text-right font-mono-rf text-[10px] tracking-[.12em] text-neutral-700">
+            <span className="block font-bold text-ink">ALL GAMES</span>
+            <span className="block">{lastAccuracy("shuffle")}</span>
+          </span>
+        </button>
         <button
           onClick={openStats}
           className="flex min-h-[52px] items-center justify-between border-b-2 border-ink px-[18px] py-3 text-left font-sans text-[13px] font-extrabold tracking-[.08em]"

@@ -1,9 +1,10 @@
 "use client";
 
 import { playSpec } from "@/lib/ear/sampler";
+import { GAME_IDS } from "@/lib/ear/progress";
 import { useGamesProgressStore, useGamesSessionStore } from "@/lib/ear/gamesStore";
-import { GAME_META } from "./meta";
-import { MonoLabel, PrimaryButton } from "./ui";
+import { GAME_META, roundTitle } from "./meta";
+import { Meter, MonoLabel, PrimaryButton } from "./ui";
 
 export function RoundSummary() {
   const summary = useGamesSessionStore((s) => s.summary);
@@ -17,12 +18,15 @@ export function RoundSummary() {
   const pct = Math.round((summary.correct / summary.total) * 100);
   const inDaily = dailyQueue !== null;
   const moreDaily = inDaily && dailyQueue.length > 0;
+  const isShuffle = summary.game === "shuffle";
+  const levelUps = GAME_IDS.flatMap((g) => (summary.levelUps[g] ? [[g, summary.levelUps[g]!] as const] : []));
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <div className="px-[18px] pt-4">
         <MonoLabel>
-          {GAME_META[summary.game].title} · LV {summary.level} · ROUND DONE
+          {roundTitle(summary.game)}
+          {isShuffle ? "" : ` · LV ${summary.level}`} · ROUND DONE
         </MonoLabel>
       </div>
       <div className="flex items-end gap-3 px-[18px] pb-[14px] pt-[6px]">
@@ -45,9 +49,34 @@ export function RoundSummary() {
         </div>
       </div>
 
-      {(summary.leveledUpTo || summary.goalJustMet) && (
+      {isShuffle && (
+        <div className="border-b-2 border-ink px-[18px] py-[14px]">
+          <MonoLabel className="mb-1">BY GAME</MonoLabel>
+          {GAME_IDS.map((g) => {
+            const t = summary.breakdown[g];
+            if (!t) return null;
+            return (
+              <div key={g} className="border-b-2 border-divider py-[10px] last:border-b-0">
+                <div className="mb-[6px] flex items-baseline justify-between gap-3">
+                  <span className="font-sans text-[13px] font-extrabold">{GAME_META[g].title}</span>
+                  <span className="font-mono-rf text-[10px] font-bold tracking-[.12em]">
+                    {t.correct} / {t.total} · {Math.round((t.correct / t.total) * 100)}%
+                  </span>
+                </div>
+                <Meter value={t.correct / t.total} />
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {(levelUps.length > 0 || summary.goalJustMet) && (
         <div className="border-b-2 border-ink bg-ink px-[18px] py-3 font-sans text-[13px] font-extrabold tracking-[.1em] text-bg">
-          {summary.leveledUpTo && <div>LEVEL {summary.leveledUpTo} UNLOCKED</div>}
+          {levelUps.map(([g, level]) => (
+            <div key={g}>
+              {isShuffle ? `${GAME_META[g].title} · ` : ""}LEVEL {level} UNLOCKED
+            </div>
+          ))}
           {summary.goalJustMet && <div className="text-accent-400">DAILY GOAL MET · STREAK EXTENDED</div>}
         </div>
       )}
@@ -61,6 +90,9 @@ export function RoundSummary() {
             return (
               <div key={i} className="flex items-center justify-between gap-3 border-b-2 border-divider py-2">
                 <div className="min-w-0">
+                  {isShuffle && (
+                    <div className="font-mono-rf text-[9px] tracking-[.12em] text-neutral-600">{GAME_META[m.question.game].title}</div>
+                  )}
                   <div className="font-sans text-[13px] font-extrabold">{m.question.reveal.title}</div>
                   <div className="truncate text-[11px] text-neutral-700">
                     {audio.kind === "none" ? m.question.prompt : `You said ${chosen}`}

@@ -16,11 +16,34 @@ import {
 } from "@/lib/ear/progress";
 import { itemLabel } from "@/lib/ear/labels";
 import { useGamesProgressStore, useGamesSessionStore } from "@/lib/ear/gamesStore";
-import { GAME_META } from "./meta";
+import type { SessionRecord } from "@/lib/ear/progress";
+import { GAME_META, SHUFFLE_META } from "./meta";
 import { BackButton, MonoLabel } from "./ui";
 
 const WEEKS = 5;
 const PREFIX = { chord: "chord:", interval: "interval:", trivia: "trivia:" } as const;
+
+function RecentBars({ sessions: recent }: { sessions: SessionRecord[] }) {
+  if (recent.length === 0) return null;
+  return (
+    <div className="mt-2 flex h-[56px] items-end gap-[3px] border-b-2 border-ink" aria-label="Accuracy of recent rounds">
+      {Array.from({ length: 14 - recent.length }, (_, i) => (
+        <div key={`empty-${i}`} className="flex-1" />
+      ))}
+      {recent.map((s) => {
+        const pct = s.correct / s.total;
+        return (
+          <div
+            key={s.id}
+            title={`${Math.round(pct * 100)}%${s.game === "shuffle" ? "" : ` · LV ${s.level}`}`}
+            className={`flex-1 ${pct >= 0.9 ? "bg-accent" : "bg-neutral-500"}`}
+            style={{ height: `${Math.max(4, pct * 100)}%` }}
+          />
+        );
+      })}
+    </div>
+  );
+}
 
 function formatDuration(ms: number): string {
   const min = Math.round(ms / 60000);
@@ -130,24 +153,7 @@ export function GamesStats() {
                 LV {progress.levels[g].unlocked} UNLOCKED · {recent.length ? `${recent.length} RECENT ROUNDS` : "NO ROUNDS YET"}
               </MonoLabel>
             </div>
-            {recent.length > 0 && (
-              <div className="mt-2 flex h-[56px] items-end gap-[3px] border-b-2 border-ink" aria-label="Accuracy of recent rounds">
-                {Array.from({ length: 14 - recent.length }, (_, i) => (
-                  <div key={`empty-${i}`} className="flex-1" />
-                ))}
-                {recent.map((s) => {
-                  const pct = s.correct / s.total;
-                  return (
-                    <div
-                      key={s.id}
-                      title={`${Math.round(pct * 100)}% · LV ${s.level}`}
-                      className={`flex-1 ${pct >= 0.9 ? "bg-accent" : "bg-neutral-500"}`}
-                      style={{ height: `${Math.max(4, pct * 100)}%` }}
-                    />
-                  );
-                })}
-              </div>
-            )}
+            <RecentBars sessions={recent} />
             {weak.length > 0 && (
               <div className="mt-3">
                 <MonoLabel className="mb-1">WEAK SPOTS</MonoLabel>
@@ -177,6 +183,20 @@ export function GamesStats() {
           </div>
         );
       })}
+
+      {(() => {
+        const recent = progress.sessions.filter((s) => s.game === "shuffle").slice(-14);
+        return (
+          <div className="border-b-2 border-divider px-[18px] py-[14px]">
+            <div className="flex justify-between">
+              <span className="font-sans text-[15px] font-extrabold">{SHUFFLE_META.title}</span>
+              <MonoLabel>{recent.length ? `${recent.length} RECENT ROUNDS` : "NO ROUNDS YET"}</MonoLabel>
+            </div>
+            <RecentBars sessions={recent} />
+            <p className="mt-2 text-[11px] text-neutral-700">Shuffle answers also count in each game above.</p>
+          </div>
+        );
+      })()}
 
       <div className="border-b-2 border-divider px-[18px] py-[14px]">
         <MonoLabel className="mb-2">DAILY GOAL</MonoLabel>
