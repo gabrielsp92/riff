@@ -121,7 +121,7 @@ export function MetronomeMobile() {
 
       <button
         onClick={toggleRunning}
-        className="border-t-2 border-ink bg-accent py-4 pl-[18px] text-left font-sans text-[13px] font-extrabold tracking-[.12em] text-white"
+        className="sticky bottom-[calc(46px+env(safe-area-inset-bottom))] z-30 border-t-2 border-ink bg-accent py-4 pl-[18px] text-left font-sans text-[13px] font-extrabold tracking-[.12em] text-white"
       >
         {running ? "STOP CLICK" : "START CLICK"}
       </button>
