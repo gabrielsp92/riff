@@ -1,8 +1,10 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { createJSONStorage, persist } from "zustand/middleware";
 import { MAX_SEMITONE_SHIFT, TuningName } from "./music";
 import { createSheetsIndexedDbStorage } from "./sheetsPersistence";
 import { ToolId } from "./tools";
+import * as sl from "./setlists";
+import { SetlistData, SongInput, seedSetlistData } from "./setlists";
 
 // ---------------------------------------------------------------------------
 // Active tool (sheets-icd-v2.md §2) — moved out of Shell.tsx's local
@@ -84,39 +86,69 @@ export interface TempoTrainer {
   bars: number;
 }
 
-export interface Song {
-  id: string;
-  title: string;
-  key?: string;
-  bpm: number;
+// ---------------------------------------------------------------------------
+// Set lists — many user-managed set lists, each with many songs; one is
+// active and feeds the Tempo page's SETLIST TEMPOS. The rules live in
+// setlists.ts as pure functions; this store wraps them and persists to
+// localStorage (small, flat data — no need for IndexedDB like sheets).
+// ---------------------------------------------------------------------------
+
+export type { Setlist, SetlistSong, SongInput } from "./setlists";
+
+export const SETLISTS_STORAGE_KEY = "riff-setlists-v1";
+
+interface SetlistState extends SetlistData {
+  createSetlist: (name: string) => string; // returns the new set list's id
+  renameSetlist: (id: string, name: string) => void;
+  deleteSetlist: (id: string) => void;
+  setActiveSetlist: (id: string) => void;
+  addSong: (listId: string, song: SongInput) => string; // returns the new song's id
+  updateSong: (listId: string, songId: string, patch: Partial<SongInput>) => void;
+  removeSong: (listId: string, songId: string) => void;
+  moveSong: (listId: string, songId: string, delta: number) => void;
 }
 
-interface SetlistState {
-  songs: Song[];
-  addSong: (song: Omit<Song, "id">) => void;
-  updateSong: (id: string, patch: Partial<Omit<Song, "id">>) => void;
-  removeSong: (id: string) => void;
-}
+export const useSetlistStore = create<SetlistState>()(
+  persist(
+    (set) => {
+      const apply = (fn: (d: SetlistData) => SetlistData) =>
+        set((s) => fn({ setlists: s.setlists, activeId: s.activeId }));
+      return {
+        ...seedSetlistData(),
+        createSetlist: (name) => {
+          const id = crypto.randomUUID();
+          apply((d) => sl.createSetlist(d, id, name));
+          return id;
+        },
+        renameSetlist: (id, name) => apply((d) => sl.renameSetlist(d, id, name)),
+        deleteSetlist: (id) => apply((d) => sl.deleteSetlist(d, id)),
+        setActiveSetlist: (id) => apply((d) => sl.setActiveSetlist(d, id)),
+        addSong: (listId, song) => {
+          const id = crypto.randomUUID();
+          apply((d) => sl.addSong(d, listId, id, song));
+          return id;
+        },
+        updateSong: (listId, songId, patch) => apply((d) => sl.updateSong(d, listId, songId, patch)),
+        removeSong: (listId, songId) => apply((d) => sl.removeSong(d, listId, songId)),
+        moveSong: (listId, songId, delta) => apply((d) => sl.moveSong(d, listId, songId, delta)),
+      };
+    },
+    {
+      name: SETLISTS_STORAGE_KEY,
+      version: 1,
+      storage: createJSONStorage(() => localStorage),
+      // Rehydrated from Shell on mount, so server and first client render
+      // agree (both use the seed) and there's no hydration mismatch.
+      skipHydration: true,
+      partialize: (s) => ({ setlists: s.setlists, activeId: s.activeId }),
+      // Corrupt or foreign data falls back to the seed instead of crashing.
+      merge: (persisted, current) => ({ ...current, ...(sl.sanitizeSetlistData(persisted) ?? {}) }),
+    }
+  )
+);
 
-// In-memory for the session only — swap for zustand/middleware's `persist`
-// (backed by localStorage) once a real persistence layer exists.
-export const useSetlistStore = create<SetlistState>((set) => ({
-  songs: [
-    { id: "seed-1", title: "DEAD AIR ON THE HIGHWAY", key: "E", bpm: 96 },
-    { id: "seed-2", title: "CHEAP AMPLIFIER", key: "A", bpm: 112 },
-    { id: "seed-3", title: "SIDE ONE, TRACK TWO", key: "D", bpm: 84 },
-    { id: "seed-4", title: "NIGHT SHIFT BLUES", key: "G", bpm: 72 },
-    { id: "seed-5", title: "BASEMENT TAPE", key: "C", bpm: 128 },
-  ],
-  addSong: (song) =>
-    set((s) => ({ songs: [...s.songs, { ...song, id: crypto.randomUUID() }] })),
-  updateSong: (id, patch) =>
-    set((s) => ({
-      songs: s.songs.map((song) => (song.id === id ? { ...song, ...patch } : song)),
-    })),
-  removeSong: (id) =>
-    set((s) => ({ songs: s.songs.filter((song) => song.id !== id) })),
-}));
+/** Selector: the active set list (or null when the user has deleted them all). */
+export const selectActiveSetlist = (s: SetlistData) => sl.getActiveSetlist(s);
 
 // ---------------------------------------------------------------------------
 // Sheets (chord sheets) — Epic 01, T1a: types + in-memory CRUD store.
@@ -189,7 +221,7 @@ interface SheetsState {
   persistenceError: string | null; // non-null if the storage backend failed to read/write (sheets-icd.md §3.4); null for corrupt-data fallback (§3.2), which only logs a console.warn
 
   addSheet: (input: NewSheetInput) => string; // returns the new Sheet's id
-  updateSheet: (id: string, patch: Partial<Omit<Sheet, "id" | "createdAt">>) => void; // no-op + no error if id not found (personal-app tolerance, mirrors useSetlistStore.updateSong)
+  updateSheet: (id: string, patch: Partial<Omit<Sheet, "id" | "createdAt">>) => void; // no-op + no error if id not found (personal-app tolerance, mirrors setlists.ts updateSong)
   removeSheet: (id: string) => void; // no-op if id not found
   getSheet: (id: string) => Sheet | undefined;
   duplicateSheet: (id: string) => string | null; // returns the new sheet's id, or null if id not found (no-op, mirrors removeSheet's tolerance) — sheets-icd-v2.md §6.10

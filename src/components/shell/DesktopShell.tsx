@@ -1,12 +1,13 @@
 "use client";
 
 import { ToolId, TOOLS } from "@/lib/tools";
-import { useTransportStore, useTunerStore } from "@/lib/store";
+import { selectActiveSetlist, useSetlistStore, useTransportStore, useTunerStore } from "@/lib/store";
 import { formatSemitoneShift } from "@/lib/music";
 import { TunerDesktop } from "../tuner/TunerDesktop";
 import { MetronomeDesktop } from "../metronome/MetronomeDesktop";
 import { SheetsDesktop } from "../sheets/SheetsDesktop";
 import { GamesDesktop } from "../games/GamesDesktop";
+import { SetlistDesktop } from "../setlist/SetlistDesktop";
 import { Placeholder } from "./Placeholder";
 
 export function DesktopShell({
@@ -19,6 +20,7 @@ export function DesktopShell({
   const active = TOOLS.find((t) => t.id === tool)!;
   const bpm = useTransportStore((s) => s.bpm);
   const tuning = useTunerStore((s) => s.tuning);
+  const activeSetlist = useSetlistStore(selectActiveSetlist);
   const shiftLabel = formatSemitoneShift(useTunerStore((s) => s.semitoneShift));
 
   const sessionLabel =
@@ -28,6 +30,8 @@ export function DesktopShell({
       ? `SESSION: ${bpm} BPM`
       : tool === "games"
       ? "SESSION: EAR TRAINING"
+      : tool === "setlist"
+      ? `SESSION: ${activeSetlist ? activeSetlist.name.toUpperCase() : "NO ACTIVE SET"}`
       : "SESSION: RIFF";
 
   return (
@@ -71,7 +75,7 @@ export function DesktopShell({
               </>
             ) : (
               <>
-                Keyboard: <b>1</b>–<b>6</b> switches tool, <b>space</b> starts the click.
+                Keyboard: <b>1</b>–<b>7</b> switches tool, <b>space</b> starts the click.
               </>
             )}
           </p>
@@ -81,6 +85,7 @@ export function DesktopShell({
         {tool === "metronome" && <MetronomeDesktop />}
         {tool === "sheets" && <SheetsDesktop />}
         {tool === "games" && <GamesDesktop />}
+        {tool === "setlist" && <SetlistDesktop />}
         {(tool === "loop" || tool === "beats") && (
           <>
             <Placeholder label={active.desktopLabel} />

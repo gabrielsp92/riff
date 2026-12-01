@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   MIC_GRANTED_KEY,
   clearMicGrantedFlag,
-  decideMicAutoStart,
+  decideMicGate,
   getMicGrantedFlag,
   queryMicPermission,
   setMicGrantedFlag,
@@ -76,16 +76,17 @@ describe("granted flag", () => {
   });
 });
 
-describe("decideMicAutoStart", () => {
-  it("starts when the browser reports granted", () => {
-    expect(decideMicAutoStart("granted", false)).toBe("start");
+describe("decideMicGate", () => {
+  it("offers a start button (never auto-starts) when the browser reports granted", () => {
+    expect(decideMicGate("granted", false)).toBe("ready");
   });
   it("shows denied when the browser reports denied, even with a stale flag", () => {
-    expect(decideMicAutoStart("denied", true)).toBe("denied");
+    expect(decideMicGate("denied", true)).toBe("denied");
   });
   it("falls back to the flag when state is prompt/unknown", () => {
-    expect(decideMicAutoStart("prompt", true)).toBe("start");
-    expect(decideMicAutoStart("unknown", true)).toBe("start");
-    expect(decideMicAutoStart("unknown", false)).toBe("gate");
+    expect(decideMicGate("prompt", true)).toBe("ready");
+    expect(decideMicGate("unknown", true)).toBe("ready");
+    expect(decideMicGate("unknown", false)).toBe("gate");
+    expect(decideMicGate("prompt", false)).toBe("gate");
   });
 });

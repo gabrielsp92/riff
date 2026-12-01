@@ -8,7 +8,7 @@ import { MicGate } from "./MicGate";
 import { TransposeControl } from "./TransposeControl";
 
 export function TunerMobile() {
-  const { requestMic } = useTuner();
+  const { requestMic, micRemembered } = useTuner();
   const {
     tuning,
     setTuning,
@@ -42,7 +42,7 @@ export function TunerMobile() {
       </div>
 
       {permission !== "granted" ? (
-        <MicGate permission={permission} onRequest={requestMic} />
+        <MicGate permission={permission} remembered={micRemembered} onRequest={requestMic} />
       ) : (
         <>
           <div className="flex items-end gap-2 px-[18px] pb-[10px] pt-[2px]">
