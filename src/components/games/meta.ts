@@ -1,7 +1,7 @@
 import { CHORD_LEVEL_INFO } from "@/lib/ear/games/chordGuess";
 import { INTERVAL_LEVEL_INFO } from "@/lib/ear/games/noteDistance";
 import { TRIVIA_LEVEL_INFO } from "@/lib/ear/games/trivia";
-import type { GameId } from "@/lib/ear/progress";
+import type { GameId, RoundKind } from "@/lib/ear/progress";
 
 export const GAME_META: Record<GameId, { title: string; blurb: string; levels: string[] }> = {
   chord: {
@@ -20,3 +20,13 @@ export const GAME_META: Record<GameId, { title: string; blurb: string; levels: s
     levels: TRIVIA_LEVEL_INFO,
   },
 };
+
+export const SHUFFLE_META = {
+  title: "SHUFFLE",
+  blurb: "Random questions from every game, mixed into one round.",
+};
+
+/** Header title for a round: a game, or "SHUFFLE". */
+export function roundTitle(kind: RoundKind): string {
+  return kind === "shuffle" ? SHUFFLE_META.title : GAME_META[kind].title;
+}
