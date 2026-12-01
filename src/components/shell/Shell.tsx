@@ -16,8 +16,9 @@ const KEY_TO_TOOL: Record<string, ToolId> = {
   Digit3: "games",
   Digit4: "sheets",
   Digit5: "setlist",
-  Digit6: "loop",
-  Digit7: "beats",
+  Digit6: "concepts",
+  Digit7: "loop",
+  Digit8: "beats",
 };
 
 export function Shell() {
