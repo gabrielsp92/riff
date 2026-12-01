@@ -1,3 +1,4 @@
+import { masterOutput, preferPlaybackSession } from "./audioContext";
 import { ClickSound, useTransportStore } from "./store";
 
 interface QueuedNote {
@@ -26,6 +27,7 @@ class MetronomeEngine {
 
   private ensureContext(): AudioContext {
     if (!this.ctx) {
+      preferPlaybackSession();
       this.ctx = new (window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
     }
@@ -93,7 +95,7 @@ class MetronomeEngine {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(masterOutput(ctx));
 
     let freq = accent ? 1600 : 1100;
     let duration = 0.035;

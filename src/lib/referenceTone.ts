@@ -1,4 +1,4 @@
-import { ensureContext } from "./audioContext";
+import { ensureContext, masterOutput } from "./audioContext";
 
 /** Plays a short reference tone at `freq` Hz — tap a string to hear its target pitch. */
 export function playReferenceTone(freq: number) {
@@ -18,7 +18,7 @@ export function playReferenceTone(freq: number) {
   gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
   osc.connect(gain);
-  gain.connect(audioCtx.destination);
+  gain.connect(masterOutput(audioCtx));
   osc.start(now);
   osc.stop(now + duration + 0.02);
 }

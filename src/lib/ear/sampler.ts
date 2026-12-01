@@ -2,7 +2,7 @@
 // (CC-BY 3.0, Alexander Holm) recorded every minor third from C2 to C6,
 // pitch-shifted by at most ±1.5 semitones to reach any note in between.
 // Falls back to a soft synthesized tone if the samples can't be loaded.
-import { ensureContext } from "../audioContext";
+import { ensureContext, masterOutput } from "../audioContext";
 import { midiToFreq } from "../music";
 import type { AudioSpec } from "./games/types";
 
@@ -86,7 +86,7 @@ function nearestSample(midi: number): number {
 export function playNote(midi: number, when: number, dur: number, velocity = 0.7) {
   const audio = ensureContext();
   const out = audio.createGain();
-  out.connect(audio.destination);
+  out.connect(masterOutput(audio));
   const release = 0.35;
 
   let src: AudioScheduledSourceNode;
