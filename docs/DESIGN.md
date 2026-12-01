@@ -48,7 +48,7 @@ Vertical flex, `background: var(--color-bg)`, `border: 2px solid var(--color-tex
 1. **Status row** — 30px tall, `0 14px`, mono 9px/.14em, `9:41 · RIFF PWA · 100%`, bottom 2px ink rule. (Prototype affordance; in the real PWA this is the OS status bar.)
 2. **App header** — `16px 18px`, `RIFF` at Archivo 900/22px/-.03em on the left; right side a tool chip: mono 10px/.14em, `padding: 5px 8px`, ink fill with ground text (`REC ARMED` uses accent fill + white text). Bottom 2px ink rule.
 3. **Tool body** (per screen below).
-4. **Bottom tab bar** — 5 equal columns, top 2px ink rule, each cell `padding: 12px 0 12px 8px`, Archivo 800/9px/.1em, labels `TUNE · TEMPO · SHEETS · LOOP · BEATS`, 2px ink left borders between cells. Active cell: accent fill, white label. **Tap targets are 44px+ tall** — keep that in production.
+4. **Bottom tab bar** — 4 equal columns, top 2px ink rule, each cell `padding: 12px 0 12px 8px`, Archivo 800/10px/.1em, labels `TUNE · TEMPO · GAMES · MENU`, 2px ink left borders between cells. Active cell: accent fill, white label. **Tap targets are 44px+ tall** — keep that in production. *(Changed after the prototype, which had 5 tabs.)* `MENU` opens a full-width list of the remaining tools (Chord sheets, Loop station, Beat maker) plus About & credits; it stays active while one of those tools is open. The desktop rail lists all six tools in the order Tuner, Metronome, Games, Chord sheets, Loop station, Beat maker, and keys `1`–`6` select them.
 
 ### Shell — desktop (1240 × 760)
 1. **Header** — 60px, `0 20px`, bottom 2px ink rule. Left: `RIFF` (Archivo 900/26px) + mono 10px/.16em context line (`PRACTICE DESK · <TOOL>`). Right: two chips, 2px gap — a filled ink status chip and a 2px-outlined secondary action (`INSTALL APP`, `PRINT SHEET`, `EXPORT STEMS`).
@@ -99,6 +99,16 @@ Purpose: get in tune in under two seconds, readable at arm's length on a floor.
 - Actions: mobile `SEND TO LOOP` + `PLAY PATTERN` (accent); desktop `PLAY PATTERN` (accent) / `CLEAR ROW` / `DUPLICATE BAR`.
 - Desktop right panel: kit list (`GARAGE` active/accent, `ROOM 1972`, `DRY STUDIO`, `MACHINE`) and three sliders — `SWING 12%`, `VELOCITY HARD` (78%), `ROOM 32%` — 12px tracks, accent fill.
 
+### 6 · Games (added after the prototype)
+Daily ear-training and theory practice: **Chord Guess** (name a chord's quality), **Note Distance** (name the interval between two notes of one major scale) and **Harmony Trivia** (functional harmony questions). No prototype screen exists; it uses the same language as the other tools.
+- **Home**: a `TODAY` block (mono `TODAY · N XP TO GOAL`, a 12px XP track with an accent fill like the tempo trainer, and the streak as an Archivo 800 display numeral), then one flush-left row per game (title, one-line blurb, mono `LV 2/5 · LAST 80%`), a `PROGRESS & STATS` row and a full-width accent `START DAILY PRACTICE` button. Daily practice plays one round of each game back to back.
+- **Level picker**: rows `LV 1 … LV 5`; the selected row is accent-filled; locked rows are `--color-neutral-500` with the unlock rule in mono 9px. A track shows progress toward the next level.
+- **Round**: a 10-cell progress row (2px ink rules; accent = right, ink = wrong, `--color-neutral-300` = current), the prompt in Archivo 800/22px, a two-up `REPLAY` / `ARPEGGIATE` (or `PLAY KEY`) row, and answer cells in two columns with flush-left labels and a mono index (keyboard 1–9). After answering: the right answer goes accent, a wrong pick goes ink, then a reveal (title, formula, spelled notes, piano strip) with A/B `HEAR` buttons and an accent `NEXT QUESTION` bar.
+- **Summary**: score as a 120px display numeral, `XP EARNED` / `RATING` two-up, an ink banner for `LEVEL N UNLOCKED` / `DAILY GOAL MET`, and a list of misses with `▶ HEAR` buttons.
+- **Stats**: streak / best / total XP / time in a 2×2 grid; a 5-week calendar (7 columns, 2px ink rules; accent = goal met, `--color-neutral-300` = practiced); per game a 14-slot accuracy bar chart (accent at ≥90%), weak spots and mix-ups; daily-goal segmented control (50/100/200 XP); export / import / reset.
+- Desktop: game in the main column; the right panel shows `PRACTICE LOG`, the TODAY block and live round stats. Number keys, Space and Enter belong to the round while one is running (tool shortcuts pause).
+- Sound: Salamander Grand Piano samples (CC BY 3.0, Alexander Holm) in `public/samples/piano/`, pitch-shifted at most ±1.5 semitones.
+
 ## Interactions & behavior
 - **Navigation**: bottom tab bar (mobile) / left rail (desktop) switches tools; state per tool persists across switches (a running metronome keeps running while you look at a chord sheet). Desktop keyboard: `1–5` switch tool, `Space` start/stop click, `R` arm loop recording, `[` `]` nudge tempo ±1, `↑ ↓` transpose.
 - **Tuner**: mic via `getUserMedia`, pitch detection (autocorrelation or YIN) at ~20 Hz. Hold the last reading ~2s after the note decays instead of snapping to empty. Cent marker moves with a short (~80ms) linear transition; no springy easing.
@@ -134,7 +144,7 @@ E|--5-5-5------------3-3-3--|
 ```
 
 ## Assets
-None. No images, no icons, no logos — the wordmark is live type (Archivo 900, `letter-spacing: -.03em`). Fonts load from Google Fonts (Archivo 400–900, JetBrains Mono 400/700); self-host them for offline use. Waveforms and meters in the prototype are seeded pseudo-random values — replace with real audio data.
+No images, no icons, no logos — the wordmark is live type (Archivo 900, `letter-spacing: -.03em`). Fonts load from Google Fonts (Archivo 400–900, JetBrains Mono 400/700); self-host them for offline use. Waveforms and meters in the prototype are seeded pseudo-random values — replace with real audio data. The one audio asset is the Games piano: 17 Salamander Grand Piano MP3s (C2–C6, every minor third, ~1.2 MB) in `public/samples/piano/`, CC BY 3.0 by Alexander Holm, credited in the app under MENU → About & credits.
 
 ## Files
 - `RIFF - Musician PWA.dc.html` — all screens. Turn 2 (top of the page) is the approved build: `2a` mobile tuner, `2b` mobile metronome, `2c` mobile chord sheet, `2d` mobile loop station, `2e` mobile beat maker, `2f` desktop metronome, `2g` desktop chord sheets, `2h` desktop loop station, `2i` desktop beat maker. Turn 1 below it holds the earlier artwork explorations plus `1d`, the approved **desktop tuner**. Ignore `1b` and `1c` (rejected directions).

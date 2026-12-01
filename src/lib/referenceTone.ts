@@ -1,15 +1,4 @@
-let ctx: AudioContext | null = null;
-
-function ensureContext(): AudioContext {
-  if (!ctx) {
-    const AC =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    ctx = new AC();
-  }
-  if (ctx.state === "suspended") ctx.resume();
-  return ctx;
-}
+import { ensureContext } from "./audioContext";
 
 /** Plays a short reference tone at `freq` Hz — tap a string to hear its target pitch. */
 export function playReferenceTone(freq: number) {

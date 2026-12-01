@@ -5,15 +5,18 @@ import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useMetronomeEngine } from "@/hooks/useMetronomeEngine";
 import { useToolStore, useTransportStore } from "@/lib/store";
 import { ToolId } from "@/lib/tools";
+import { selectInRound, useGamesSessionStore } from "@/lib/ear/gamesStore";
+import { stopAll } from "@/lib/ear/sampler";
 import { MobileShell } from "./MobileShell";
 import { DesktopShell } from "./DesktopShell";
 
 const KEY_TO_TOOL: Record<string, ToolId> = {
   Digit1: "tuner",
   Digit2: "metronome",
-  Digit3: "sheets",
-  Digit4: "loop",
-  Digit5: "beats",
+  Digit3: "games",
+  Digit4: "sheets",
+  Digit5: "loop",
+  Digit6: "beats",
 };
 
 export function Shell() {
@@ -25,9 +28,16 @@ export function Shell() {
 
   const toggleRunning = useTransportStore((s) => s.toggleRunning);
   const nudgeBpm = useTransportStore((s) => s.nudgeBpm);
+  // A game round owns the number keys and Space (answers / replay).
+  const inGameRound = useGamesSessionStore(selectInRound) && tool === "games";
+
+  // Leaving the Games tool cuts any piano still ringing.
+  useEffect(() => {
+    if (tool !== "games") stopAll();
+  }, [tool]);
 
   useEffect(() => {
-    if (!isDesktop) return;
+    if (!isDesktop || inGameRound) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat) return;
       const nextTool = KEY_TO_TOOL[e.code];
@@ -46,7 +56,7 @@ export function Shell() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isDesktop, toggleRunning, nudgeBpm, setTool]);
+  }, [isDesktop, inGameRound, toggleRunning, nudgeBpm, setTool]);
 
   return isDesktop ? (
     <DesktopShell tool={tool} setTool={setTool} />
