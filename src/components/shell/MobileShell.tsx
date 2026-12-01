@@ -6,6 +6,7 @@ import { TunerMobile } from "../tuner/TunerMobile";
 import { MetronomeMobile } from "../metronome/MetronomeMobile";
 import { SheetsMobile } from "../sheets/SheetsMobile";
 import { GamesMobile } from "../games/GamesMobile";
+import { SetlistMobile } from "../setlist/SetlistMobile";
 import { MobileMenu } from "./MobileMenu";
 import { Placeholder } from "./Placeholder";
 
@@ -44,6 +45,7 @@ export function MobileShell({
             {tool === "metronome" && <MetronomeMobile />}
             {tool === "games" && <GamesMobile />}
             {tool === "sheets" && <SheetsMobile />}
+            {tool === "setlist" && <SetlistMobile />}
             {(tool === "loop" || tool === "beats") && <Placeholder label={active.desktopLabel} />}
           </>
         )}

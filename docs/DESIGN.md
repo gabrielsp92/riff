@@ -48,7 +48,7 @@ Vertical flex, `background: var(--color-bg)`, `border: 2px solid var(--color-tex
 1. **Status row** — 30px tall, `0 14px`, mono 9px/.14em, `9:41 · RIFF PWA · 100%`, bottom 2px ink rule. (Prototype affordance; in the real PWA this is the OS status bar.)
 2. **App header** — `16px 18px`, `RIFF` at Archivo 900/22px/-.03em on the left; right side a tool chip: mono 10px/.14em, `padding: 5px 8px`, ink fill with ground text (`REC ARMED` uses accent fill + white text). Bottom 2px ink rule.
 3. **Tool body** (per screen below).
-4. **Bottom tab bar** — 4 equal columns, top 2px ink rule, each cell `padding: 12px 0 12px 8px`, Archivo 800/10px/.1em, labels `TUNE · TEMPO · GAMES · MENU`, 2px ink left borders between cells. Active cell: accent fill, white label. **Tap targets are 44px+ tall** — keep that in production. *(Changed after the prototype, which had 5 tabs.)* `MENU` opens a full-width list of the remaining tools (Chord sheets, Loop station, Beat maker) plus About & credits; it stays active while one of those tools is open. The desktop rail lists all six tools in the order Tuner, Metronome, Games, Chord sheets, Loop station, Beat maker, and keys `1`–`6` select them.
+4. **Bottom tab bar** — 4 equal columns, top 2px ink rule, each cell `padding: 12px 0 12px 8px`, Archivo 800/10px/.1em, labels `TUNE · TEMPO · GAMES · MENU`, 2px ink left borders between cells. Active cell: accent fill, white label. **Tap targets are 44px+ tall** — keep that in production. *(Changed after the prototype, which had 5 tabs.)* `MENU` opens a full-width list of the remaining tools (Chord sheets, Set lists, Loop station, Beat maker) plus About & credits; it stays active while one of those tools is open. The desktop rail lists all seven tools in the order Tuner, Metronome, Games, Chord sheets, Set lists, Loop station, Beat maker, and keys `1`–`7` select them.
 
 ### Shell — desktop (1240 × 760)
 1. **Header** — 60px, `0 20px`, bottom 2px ink rule. Left: `RIFF` (Archivo 900/26px) + mono 10px/.16em context line (`PRACTICE DESK · <TOOL>`). Right: two chips, 2px gap — a filled ink status chip and a 2px-outlined secondary action (`INSTALL APP`, `PRINT SHEET`, `EXPORT STEMS`).
@@ -108,6 +108,16 @@ Daily ear-training and theory practice: **Chord Guess** (name a chord's quality)
 - **Stats**: streak / best / total XP / time in a 2×2 grid; a 5-week calendar (7 columns, 2px ink rules; accent = goal met, `--color-neutral-300` = practiced); per game a 14-slot accuracy bar chart (accent at ≥90%), weak spots and mix-ups; daily-goal segmented control (50/100/200 XP); export / import / reset.
 - Desktop: game in the main column; the right panel shows `PRACTICE LOG`, the TODAY block and live round stats. Number keys, Space and Enter belong to the round while one is running (tool shortcuts pause).
 - Sound: Salamander Grand Piano samples (CC BY 3.0, Alexander Holm) in `public/samples/piano/`, pitch-shifted at most ±1.5 semitones.
+
+### 7 · Set lists (added after the prototype)
+User-managed set lists: any number of lists, each an ordered list of songs (title, tempo, chords as space-separated chord names). One list is **active**; the Metronome's `SETLIST TEMPOS` shows its songs (tap one to set the BPM, `EDIT` jumps here). A showcase set list with the demo songs is seeded on first launch. Saved to localStorage (`riff-setlists-v1`).
+- **Index**: `SET LISTS` heading + accent `+ NEW SET LIST`; one row per list (name, mono song count) with an accent `ACTIVE` cell or a `SET ACTIVE` cell.
+- **Detail**: mono meta, list name at Archivo 800/30px, `SET ACTIVE / RENAME / DELETE` (delete asks once more inline). Song rows: mono index, title, `N BPM`, outlined chord chips in `--color-accent-700`, and a `▶ TEMPO` cell that sets the tempo and opens the Metronome. Tapping a row opens an inline form (title, tempo 30–240, chords; save, cancel, move up/down, delete).
+- **Import song**: a disabled outlined button with a mono `COMING SOON` note. A future AI import will fetch tempo, chords and lyrics; nothing is wired yet.
+- Desktop: the open list (default: the active one) in the main column, the index in the right panel.
+
+### Tuner start
+The Tuner never turns the mic on by itself. First visit: the explainer + `ENABLE MICROPHONE`. Once access was granted (browser permission, or a remembered flag where the Permissions API can't tell), it shows `TUNER OFF` + `START TUNER`. Each time the Tuner opens it starts from this screen.
 
 ## Interactions & behavior
 - **Navigation**: bottom tab bar (mobile) / left rail (desktop) switches tools; state per tool persists across switches (a running metronome keeps running while you look at a chord sheet). Desktop keyboard: `1–5` switch tool, `Space` start/stop click, `R` arm loop recording, `[` `]` nudge tempo ±1, `↑ ↓` transpose.

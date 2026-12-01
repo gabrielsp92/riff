@@ -3,8 +3,9 @@
 // The browser owns the real permission; we just (a) ask it via the
 // Permissions API when available, and (b) keep a localStorage flag as a
 // fallback for browsers that don't expose mic state there (older iOS
-// Safari), so the Tuner can skip its "ENABLE MICROPHONE" gate after the
-// first successful grant.
+// Safari), so after the first successful grant the Tuner shows a plain
+// "START TUNER" button instead of the "ENABLE MICROPHONE" explainer. The
+// tuner never switches the mic on by itself: the user always taps to start.
 
 export type MicPermissionState = "granted" | "denied" | "prompt" | "unknown";
 
@@ -51,17 +52,16 @@ export function clearMicGrantedFlag(): void {
   }
 }
 
+export type MicGateMode = "ready" | "denied" | "gate";
+
 /**
- * Decide what the Tuner should do on mount:
- * - "start": request the mic right away (no in-app gate)
+ * Decide which start screen the Tuner shows on mount (it never auto-starts):
+ * - "ready": access was granted before — show a "START TUNER" button
  * - "denied": show the blocked state
- * - "gate": show the "ENABLE MICROPHONE" button
+ * - "gate": first time — explain the mic use and show "ENABLE MICROPHONE"
  */
-export function decideMicAutoStart(
-  state: MicPermissionState,
-  flag: boolean
-): "start" | "denied" | "gate" {
-  if (state === "granted") return "start";
+export function decideMicGate(state: MicPermissionState, flag: boolean): MicGateMode {
+  if (state === "granted") return "ready";
   if (state === "denied") return "denied";
-  return flag ? "start" : "gate";
+  return flag ? "ready" : "gate";
 }

@@ -5,6 +5,7 @@ import { getTool, MENU_TOOLS, ToolId } from "@/lib/tools";
 
 const DESCRIPTIONS: Partial<Record<ToolId, string>> = {
   sheets: "Chord sheets with tab and piano voicings.",
+  setlist: "Your set lists: each song's tempo and chords, feeding the Tempo page.",
   loop: "Layer loops over a click. Not built yet.",
   beats: "Step-sequence drum patterns. Not built yet.",
 };

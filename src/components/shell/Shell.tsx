@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useMetronomeEngine } from "@/hooks/useMetronomeEngine";
-import { useToolStore, useTransportStore } from "@/lib/store";
+import { useSetlistStore, useToolStore, useTransportStore } from "@/lib/store";
 import { ToolId } from "@/lib/tools";
 import { selectInRound, useGamesSessionStore } from "@/lib/ear/gamesStore";
 import { stopAll } from "@/lib/ear/sampler";
@@ -15,8 +15,9 @@ const KEY_TO_TOOL: Record<string, ToolId> = {
   Digit2: "metronome",
   Digit3: "games",
   Digit4: "sheets",
-  Digit5: "loop",
-  Digit6: "beats",
+  Digit5: "setlist",
+  Digit6: "loop",
+  Digit7: "beats",
 };
 
 export function Shell() {
@@ -25,6 +26,11 @@ export function Shell() {
   const isDesktop = useMediaQuery("(min-width: 1024px)");
 
   useMetronomeEngine();
+
+  // Load saved set lists (localStorage) once the client has mounted.
+  useEffect(() => {
+    useSetlistStore.persist.rehydrate();
+  }, []);
 
   const toggleRunning = useTransportStore((s) => s.toggleRunning);
   const nudgeBpm = useTransportStore((s) => s.nudgeBpm);

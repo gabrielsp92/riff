@@ -10,7 +10,7 @@ import { TransposeControl } from "./TransposeControl";
 
 
 export function TunerDesktop() {
-  const { requestMic } = useTuner();
+  const { requestMic, micRemembered } = useTuner();
   const {
     tuning,
     setTuning,
@@ -49,7 +49,7 @@ export function TunerDesktop() {
         </div>
 
         {permission !== "granted" ? (
-          <MicGate permission={permission} onRequest={requestMic} />
+          <MicGate permission={permission} remembered={micRemembered} onRequest={requestMic} />
         ) : (
           <>
             <div className="flex items-end gap-[14px] px-[22px] pb-2 pt-5">

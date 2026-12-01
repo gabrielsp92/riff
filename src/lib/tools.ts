@@ -1,4 +1,4 @@
-export type ToolId = "tuner" | "metronome" | "games" | "sheets" | "loop" | "beats";
+export type ToolId = "tuner" | "metronome" | "games" | "sheets" | "setlist" | "loop" | "beats";
 
 export interface ToolMeta {
   id: ToolId;
@@ -7,12 +7,13 @@ export interface ToolMeta {
   headerChip: string;
 }
 
-// Desktop rail order (and the 1–6 keyboard shortcuts).
+// Desktop rail order (and the 1–7 keyboard shortcuts).
 export const TOOLS: ToolMeta[] = [
   { id: "tuner", mobileLabel: "TUNE", desktopLabel: "TUNER", headerChip: "TUNER" },
   { id: "metronome", mobileLabel: "TEMPO", desktopLabel: "METRONOME", headerChip: "METRONOME" },
   { id: "games", mobileLabel: "GAMES", desktopLabel: "GAMES", headerChip: "EAR GAMES" },
   { id: "sheets", mobileLabel: "SHEETS", desktopLabel: "CHORD SHEETS", headerChip: "CHORD SHEET" },
+  { id: "setlist", mobileLabel: "SETS", desktopLabel: "SET LISTS", headerChip: "SET LIST" },
   { id: "loop", mobileLabel: "LOOP", desktopLabel: "LOOP STATION", headerChip: "LOOP STATION" },
   { id: "beats", mobileLabel: "BEATS", desktopLabel: "BEAT MAKER", headerChip: "BEAT MAKER" },
 ];
@@ -27,7 +28,7 @@ export const MOBILE_TABS: { id: MobileTabId; label: string }[] = [
   { id: "menu", label: "MENU" },
 ];
 
-export const MENU_TOOLS: ToolId[] = ["sheets", "loop", "beats"];
+export const MENU_TOOLS: ToolId[] = ["sheets", "setlist", "loop", "beats"];
 
 export function getTool(id: ToolId): ToolMeta {
   return TOOLS.find((t) => t.id === id)!;

@@ -1,6 +1,6 @@
 "use client";
 
-import { ClickSound, useSetlistStore, useTransportStore } from "@/lib/store";
+import { ClickSound, selectActiveSetlist, useSetlistStore, useToolStore, useTransportStore } from "@/lib/store";
 import { tempoMarking } from "@/lib/tempo";
 
 const SUBDIVISION_LABEL: Record<string, string> = {
@@ -31,7 +31,9 @@ export function MetronomeDesktop() {
   const setClickSound = useTransportStore((s) => s.setClickSound);
   const toggleTrainer = useTransportStore((s) => s.toggleTrainer);
   const setBpm = useTransportStore((s) => s.setBpm);
-  const songs = useSetlistStore((s) => s.songs);
+  const setlist = useSetlistStore(selectActiveSetlist);
+  const songs = setlist?.songs ?? [];
+  const setTool = useToolStore((s) => s.setTool);
 
   const trainerProgress = Math.round(
     Math.max(0, Math.min(1, (bpm - trainer.from) / (trainer.to - trainer.from))) * 100
@@ -115,19 +117,32 @@ export function MetronomeDesktop() {
       </div>
 
       <div className="flex min-h-0 flex-col border-l-2 border-ink">
-        <div className="border-b-2 border-ink px-[18px] py-[14px] font-mono-rf text-[10px] tracking-[.14em] text-neutral-700">
-          SETLIST TEMPOS
+        <div className="flex items-baseline justify-between gap-3 border-b-2 border-ink px-[18px] py-[14px] font-mono-rf text-[10px] tracking-[.14em] text-neutral-700">
+          <span className="truncate">SETLIST TEMPOS{setlist ? ` · ${setlist.name.toUpperCase()}` : ""}</span>
+          <button onClick={() => setTool("setlist")} className="shrink-0 underline underline-offset-2 hover:text-ink">
+            {setlist ? "EDIT" : "SET LISTS"}
+          </button>
         </div>
+        {songs.length === 0 && (
+          <p className="border-b-2 border-divider px-[18px] py-[14px] text-[12px] text-neutral-700">
+            {setlist ? "This set list has no songs yet." : "No active set list. Pick one under SET LISTS."}
+          </p>
+        )}
         {songs.map((s) => (
           <button
             key={s.id}
             onClick={() => setBpm(s.bpm)}
             className="flex items-baseline justify-between border-b-2 border-divider px-[18px] py-[14px] text-left"
           >
-            <span className="font-sans text-[13px] font-extrabold tracking-[.01em]">{s.title}</span>
-            <span className="font-mono-rf text-[11px] text-neutral-700">
-              {s.bpm} · {s.key}
+            <span className="min-w-0">
+              <span className="block truncate font-sans text-[13px] font-extrabold tracking-[.01em]">{s.title}</span>
+              {s.chords.length > 0 && (
+                <span className="mt-[2px] block truncate font-mono-rf text-[10px] text-accent-700">
+                  {s.chords.join(" ")}
+                </span>
+              )}
             </span>
+            <span className="shrink-0 pl-3 font-mono-rf text-[11px] text-neutral-700">{s.bpm}</span>
           </button>
         ))}
 

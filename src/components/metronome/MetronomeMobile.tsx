@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransportStore, useSetlistStore } from "@/lib/store";
+import { selectActiveSetlist, useSetlistStore, useToolStore, useTransportStore } from "@/lib/store";
 import { tempoMarking } from "@/lib/tempo";
 
 const SUBDIVISION_LABEL: Record<string, string> = {
@@ -24,7 +24,9 @@ export function MetronomeMobile() {
   const cycleAccent = useTransportStore((s) => s.cycleAccent);
   const toggleTrainer = useTransportStore((s) => s.toggleTrainer);
   const setBpm = useTransportStore((s) => s.setBpm);
-  const songs = useSetlistStore((s) => s.songs);
+  const setlist = useSetlistStore(selectActiveSetlist);
+  const songs = setlist?.songs ?? [];
+  const setTool = useToolStore((s) => s.setTool);
 
   const trainerProgress = Math.round(
     Math.max(0, Math.min(1, (bpm - trainer.from) / (trainer.to - trainer.from))) * 100
@@ -104,7 +106,17 @@ export function MetronomeMobile() {
       </button>
 
       <div className="min-h-0 flex-1 px-[18px] py-[14px]">
-        <div className="mb-2 font-mono-rf text-[10px] tracking-[.12em] text-neutral-700">SETLIST TEMPOS</div>
+        <div className="mb-2 flex items-baseline justify-between gap-3 font-mono-rf text-[10px] tracking-[.12em] text-neutral-700">
+          <span className="truncate">SETLIST TEMPOS{setlist ? ` · ${setlist.name.toUpperCase()}` : ""}</span>
+          <button onClick={() => setTool("setlist")} className="shrink-0 underline underline-offset-2">
+            {setlist ? "EDIT" : "SET LISTS"}
+          </button>
+        </div>
+        {songs.length === 0 && (
+          <p className="text-[12px] text-neutral-700">
+            {setlist ? "This set list has no songs yet." : "No active set list. Pick one under MENU → SET LISTS."}
+          </p>
+        )}
         <div className="flex flex-col">
           {songs.map((s) => (
             <button

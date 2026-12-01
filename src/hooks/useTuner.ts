@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { autoCorrelate, segmentedRms } from "@/lib/pitch";
 import { noteFromFrequency } from "@/lib/music";
 import { useTunerStore } from "@/lib/store";
 import {
   MicPermissionState,
   clearMicGrantedFlag,
-  decideMicAutoStart,
+  decideMicGate,
   getMicGrantedFlag,
   getMicPermissionStatus,
   setMicGrantedFlag,
@@ -21,12 +21,15 @@ type AudioContextCtor = typeof AudioContext;
 /**
  * Owns the mic stream + analysis loop for the tuner. Mounted only while the
  * Tuner screen is active, so the browser's mic indicator only lights up
- * there. On mount it auto-starts the mic (skipping the in-app gate) when the
- * browser reports the permission as granted, or — where the Permissions API
- * can't tell (older iOS) — when a previous launch was granted.
+ * there. It never turns the mic on by itself: the user taps start each time
+ * the Tuner opens. `micRemembered` is true when access was granted before
+ * (browser reports granted, or — where the Permissions API can't tell, older
+ * iOS — a previous launch was granted), so the gate can show a plain
+ * "START TUNER" button instead of the first-time explainer.
  */
 export function useTuner() {
   const a4 = useTunerStore((s) => s.a4);
+  const [micRemembered, setMicRemembered] = useState(false);
 
   const ctxRef = useRef<AudioContext | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -35,6 +38,7 @@ export function useTuner() {
   const lastUpdateRef = useRef(0);
   const lastGoodAtRef = useRef(0);
   const loopRef = useRef<() => void>(() => {});
+  const mountedRef = useRef(false);
 
   useEffect(() => {
     loopRef.current = () => {
@@ -87,13 +91,18 @@ export function useTuner() {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
       });
+      // The user left the Tuner while the browser prompt was open.
+      if (!mountedRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
       streamRef.current = stream;
       const AC: AudioContextCtor =
         window.AudioContext ||
         (window as unknown as { webkitAudioContext: AudioContextCtor }).webkitAudioContext;
       const ctx = new AC();
       ctxRef.current = ctx;
-      // Auto-started (no user gesture) contexts begin suspended on iOS.
+      // A context created after the getUserMedia await can start suspended on iOS.
       if (ctx.state === "suspended") {
         ctx.resume().catch(() => {});
         const resumeOnTouch = () => {
@@ -110,12 +119,14 @@ export function useTuner() {
       useTunerStore.getState().setPermission("granted");
       rafRef.current = requestAnimationFrame(() => loopRef.current());
     } catch {
+      if (!mountedRef.current) return;
       clearMicGrantedFlag();
       useTunerStore.getState().setPermission("denied");
     }
   }, []);
 
   useEffect(() => {
+    mountedRef.current = true;
     let cancelled = false;
     let status: PermissionStatus | null = null;
     const onChange = () => {
@@ -124,28 +135,27 @@ export function useTuner() {
         clearMicGrantedFlag();
         teardown();
         useTunerStore.getState().setPermission("denied");
-      } else if (
-        status.state === "granted" &&
-        !streamRef.current &&
-        useTunerStore.getState().permission !== "requesting"
-      ) {
-        requestMic();
+      } else if (status.state === "granted") {
+        // Granted from browser settings: offer the start button, don't start.
+        setMicRemembered(true);
+        if (useTunerStore.getState().permission === "denied") {
+          useTunerStore.getState().setPermission("idle");
+        }
       }
     };
 
+    // Each visit to the Tuner starts from the gate, even if the mic was on
+    // earlier in this session; "denied" is re-derived from the browser below.
+    useTunerStore.getState().setPermission("idle");
+
     (async () => {
-      // Already running from earlier in this session.
-      if (useTunerStore.getState().permission === "granted") {
-        requestMic();
-        return;
-      }
       status = await getMicPermissionStatus();
       if (cancelled) return;
       status?.addEventListener("change", onChange);
       const state = status ? ((status.state as MicPermissionState) ?? "unknown") : "unknown";
-      const decision = decideMicAutoStart(state, getMicGrantedFlag());
-      if (decision === "start") requestMic();
-      else if (decision === "denied") {
+      const mode = decideMicGate(state, getMicGrantedFlag());
+      if (mode === "ready") setMicRemembered(true);
+      else if (mode === "denied") {
         clearMicGrantedFlag();
         useTunerStore.getState().setPermission("denied");
       }
@@ -153,11 +163,18 @@ export function useTuner() {
 
     return () => {
       cancelled = true;
+      mountedRef.current = false;
       status?.removeEventListener("change", onChange);
       teardown();
+      const p = useTunerStore.getState().permission;
+      if (p === "granted" || p === "requesting") {
+        useTunerStore.getState().setPermission("idle");
+        useTunerStore.getState().setDetected(null);
+        useTunerStore.getState().setMeter(0, new Array(28).fill(0));
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return { requestMic };
+  return { requestMic, micRemembered };
 }
