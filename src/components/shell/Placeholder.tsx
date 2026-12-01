@@ -4,7 +4,7 @@ export function Placeholder({ label }: { label: string }) {
       <div className="font-mono-rf text-[10px] tracking-[.14em] text-neutral-600">NOT BUILT YET</div>
       <div className="font-sans text-lg font-extrabold">{label}</div>
       <p className="max-w-[260px] text-sm text-neutral-700">
-        This screen isn&apos;t implemented in this pass — Tuner and Metronome are.
+        This tool isn&apos;t built yet. Tuner, Metronome, Games and Chord Sheets are ready to use.
       </p>
     </div>
   );

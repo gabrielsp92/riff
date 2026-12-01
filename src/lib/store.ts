@@ -14,12 +14,17 @@ import { ToolId } from "./tools";
 
 interface ToolState {
   tool: ToolId;
+  // Mobile-only: the MENU tab's tool list is showing instead of `tool`.
+  mobileMenuOpen: boolean;
   setTool: (t: ToolId) => void;
+  openMenu: () => void;
 }
 
 export const useToolStore = create<ToolState>((set) => ({
   tool: "tuner",
-  setTool: (tool) => set({ tool }),
+  mobileMenuOpen: false,
+  setTool: (tool) => set({ tool, mobileMenuOpen: false }),
+  openMenu: () => set({ mobileMenuOpen: true }),
 }));
 
 export type Permission = "idle" | "requesting" | "granted" | "denied";

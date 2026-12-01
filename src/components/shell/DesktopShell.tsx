@@ -6,6 +6,7 @@ import { formatSemitoneShift } from "@/lib/music";
 import { TunerDesktop } from "../tuner/TunerDesktop";
 import { MetronomeDesktop } from "../metronome/MetronomeDesktop";
 import { SheetsDesktop } from "../sheets/SheetsDesktop";
+import { GamesDesktop } from "../games/GamesDesktop";
 import { Placeholder } from "./Placeholder";
 
 export function DesktopShell({
@@ -25,6 +26,8 @@ export function DesktopShell({
       ? `SESSION: ${tuning.toUpperCase()}${shiftLabel ? ` ${shiftLabel}` : ""}`
       : tool === "metronome"
       ? `SESSION: ${bpm} BPM`
+      : tool === "games"
+      ? "SESSION: EAR TRAINING"
       : "SESSION: RIFF";
 
   return (
@@ -68,7 +71,7 @@ export function DesktopShell({
               </>
             ) : (
               <>
-                Keyboard: <b>1</b>–<b>5</b> switches tool, <b>space</b> starts the click.
+                Keyboard: <b>1</b>–<b>6</b> switches tool, <b>space</b> starts the click.
               </>
             )}
           </p>
@@ -77,7 +80,8 @@ export function DesktopShell({
         {tool === "tuner" && <TunerDesktop />}
         {tool === "metronome" && <MetronomeDesktop />}
         {tool === "sheets" && <SheetsDesktop />}
-        {tool !== "tuner" && tool !== "metronome" && tool !== "sheets" && (
+        {tool === "games" && <GamesDesktop />}
+        {(tool === "loop" || tool === "beats") && (
           <>
             <Placeholder label={active.desktopLabel} />
             <div className="border-l-2 border-ink" />
