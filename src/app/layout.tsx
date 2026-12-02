@@ -1,17 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const archivo = Archivo({
-  subsets: ["latin"],
-  weight: ["400", "500", "700", "800", "900"],
+// Fonts are bundled (latin subset, variable weight) rather than fetched from
+// Google Fonts at build time: that fetch intermittently broke CI builds.
+// Both are SIL Open Font License 1.1 — see src/app/fonts/README.md.
+const archivo = localFont({
+  src: "./fonts/Archivo-latin.woff2",
+  weight: "100 900",
   variable: "--font-archivo",
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "700"],
+const jetbrainsMono = localFont({
+  src: "./fonts/JetBrainsMono-latin.woff2",
+  weight: "100 800",
   variable: "--font-jetbrains-mono",
   display: "swap",
 });
