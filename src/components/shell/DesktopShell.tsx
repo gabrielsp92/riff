@@ -8,6 +8,7 @@ import { MetronomeDesktop } from "../metronome/MetronomeDesktop";
 import { SheetsDesktop } from "../sheets/SheetsDesktop";
 import { GamesDesktop } from "../games/GamesDesktop";
 import { SetlistDesktop } from "../setlist/SetlistDesktop";
+import { ConceptsDesktop } from "../concepts/ConceptsDesktop";
 import { Placeholder } from "./Placeholder";
 
 export function DesktopShell({
@@ -30,6 +31,8 @@ export function DesktopShell({
       ? `SESSION: ${bpm} BPM`
       : tool === "games"
       ? "SESSION: EAR TRAINING"
+      : tool === "concepts"
+      ? "SESSION: THEORY"
       : tool === "setlist"
       ? `SESSION: ${activeSetlist ? activeSetlist.name.toUpperCase() : "NO ACTIVE SET"}`
       : "SESSION: RIFF";
@@ -75,7 +78,7 @@ export function DesktopShell({
               </>
             ) : (
               <>
-                Keyboard: <b>1</b>–<b>7</b> switches tool, <b>space</b> starts the click.
+                Keyboard: <b>1</b>–<b>8</b> switches tool, <b>space</b> starts the click.
               </>
             )}
           </p>
@@ -86,6 +89,7 @@ export function DesktopShell({
         {tool === "sheets" && <SheetsDesktop />}
         {tool === "games" && <GamesDesktop />}
         {tool === "setlist" && <SetlistDesktop />}
+        {tool === "concepts" && <ConceptsDesktop />}
         {(tool === "loop" || tool === "beats") && (
           <>
             <Placeholder label={active.desktopLabel} />
