@@ -33,6 +33,48 @@ const scaleFrom = (steps: number[], root = C4) => [...steps.map((s) => root + s)
 
 export const CONCEPT_TOPICS: ConceptTopic[] = [
   {
+    id: "modal-scales",
+    name: "Modal Scales",
+    description:
+      "Major and minor, the two scales most Western music is built on. Which one a song uses sets its basic mood.",
+    concepts: [
+      {
+        id: "major-scale",
+        name: "Major",
+        summary: "Seven notes, bright and stable. The reference for everything else.",
+        facts: [
+          { label: "FORMULA", value: "1 2 3 4 5 6 7" },
+          { label: "STEPS", value: "W W H W W W H" },
+          { label: "TRIADS", value: "I ii iii IV V vi vii°" },
+          { label: "IN C", value: "C D E F G A B" },
+        ],
+        body: [
+          "The major scale is a fixed pattern of whole (W) and half (H) steps. Start that pattern on any note and you get that note's major scale.",
+          "Its major 3rd makes it sound bright, and its major 7th (the leading tone) pulls up to the root, which makes the key feel settled.",
+          "Every degree has a chord: major on I, IV and V, minor on ii, iii and vi, and diminished on vii°. Every major key shares its notes with a relative minor, a minor 3rd below (C major and A minor).",
+        ],
+        example: { kind: "scale", label: "C major", midis: scaleFrom([0, 2, 4, 5, 7, 9, 11]) },
+      },
+      {
+        id: "minor-scale",
+        name: "Minor",
+        summary: "A flat 3rd gives it a darker colour. Comes in three forms.",
+        facts: [
+          { label: "NATURAL", value: "1 2 ♭3 4 5 ♭6 ♭7" },
+          { label: "HARMONIC", value: "1 2 ♭3 4 5 ♭6 7" },
+          { label: "MELODIC", value: "1 2 ♭3 4 5 6 7 (going up)" },
+          { label: "IN C", value: "C D E♭ F G A♭ B♭" },
+        ],
+        body: [
+          "Natural minor (the same as Aeolian) lowers the 3rd, 6th and 7th of the major scale. The ♭3 is what makes it sound minor.",
+          "Harmonic minor raises the 7th back up so the V chord is major and pulls home to i. That leaves a gap of three half steps between ♭6 and 7, which sounds exotic.",
+          "Melodic minor also raises the 6th to smooth that gap out in rising lines. In classical music it falls back to natural minor on the way down. In jazz it stays the same both ways.",
+        ],
+        example: { kind: "scale", label: "C natural minor", midis: scaleFrom([0, 2, 3, 5, 7, 8, 10]) },
+      },
+    ],
+  },
+  {
     id: "greek-modes",
     name: "Greek Modes",
     description:
