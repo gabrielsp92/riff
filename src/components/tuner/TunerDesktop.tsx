@@ -74,7 +74,7 @@ export function TunerDesktop() {
               </div>
               <div className="relative h-0">
                 <div
-                  className="absolute top-[-60px] h-[60px] w-[4px] -translate-x-1/2 bg-accent"
+                  className="absolute top-[-60px] h-[60px] w-[4px] -translate-x-1/2 bg-accent transition-[left] duration-300 ease-out motion-reduce:transition-none"
                   style={{ left: `${percent}%` }}
                 />
               </div>

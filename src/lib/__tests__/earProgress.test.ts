@@ -70,10 +70,10 @@ describe("xp and levels", () => {
     expect(xpForRound(10, 10)).toBe(120);
   });
 
-  it("needs 20 answers at ≥85% to level up", () => {
+  it("needs 20 answers at ≥80% to level up", () => {
     expect(shouldLevelUp(Array(10).fill(true))).toBe(false);
-    expect(shouldLevelUp([...Array(3).fill(false), ...Array(17).fill(true)])).toBe(true);
-    expect(shouldLevelUp([...Array(4).fill(false), ...Array(16).fill(true)])).toBe(false);
+    expect(shouldLevelUp([...Array(4).fill(false), ...Array(16).fill(true)])).toBe(true);
+    expect(shouldLevelUp([...Array(5).fill(false), ...Array(15).fill(true)])).toBe(false);
   });
 
   it("unlocks the next level after two strong rounds at the top level", () => {
