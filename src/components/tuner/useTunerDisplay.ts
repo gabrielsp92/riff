@@ -27,6 +27,10 @@ export function useTunerDisplay() {
   const tuningLabel = `${tuning.toUpperCase()}${shiftLabel ? ` ${shiftLabel}` : ""}`;
   const cents = detected?.cents ?? 0;
   const clampedCents = Math.max(-50, Math.min(50, cents));
+  // Needle position. Readings arrive ~20×/s and jitter by a few cents, so the
+  // needle eases toward each new value (CSS transition on `left`, ~300ms) —
+  // retargeting mid-flight acts as a visual low-pass filter. The cents readout
+  // and in-tune state still use the raw value.
   const percent = ((clampedCents + 50) / 100) * 100;
   const inTune = detected !== null && Math.abs(cents) <= 5;
 

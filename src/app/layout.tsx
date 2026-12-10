@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import { NoPinchZoom } from "@/components/shell/NoPinchZoom";
 
 // Fonts are bundled (latin subset, variable weight) rather than fetched from
 // Google Fonts at build time: that fetch intermittently broke CI builds.
@@ -29,6 +30,10 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Native-app feel: no pinch zoom. iOS Safari ignores these, so
+  // <NoPinchZoom /> also cancels its gesture events.
+  maximumScale: 1,
+  userScalable: false,
   viewportFit: "cover",
   themeColor: "#f3f2f2",
 };
@@ -41,6 +46,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${archivo.variable} ${jetbrainsMono.variable} font-sans antialiased`}>
+        <NoPinchZoom />
         {children}
       </body>
     </html>

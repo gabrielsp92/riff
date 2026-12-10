@@ -25,7 +25,7 @@ A five-minute daily routine for ear and theory, tracked on the device (IndexedDB
 - **Note Distance** — two notes from the same major scale; name the interval. Levels grow from 3rds/4ths/5ths ascending to every interval up, down and played together.
 - **Harmony Trivia** — 108 hand-written functional-harmony questions plus generators that compute answers in all 12 keys (V7 of E♭, relative minors, secondary dominants, tritone subs…).
 
-Rounds are 10 questions. 10 XP per right answer (+20 at ≥90%). A level unlocks once your last 20 answers at your top level are ≥85% right. Hitting the daily XP goal extends the streak. Missed items come back more often.
+Rounds are 10 questions. 10 XP per right answer (+20 at ≥90%). A level unlocks once your last 20 answers at your top level are ≥80% right. Hitting the daily XP goal extends the streak. Missed items come back more often.
 
 ## Stack
 
