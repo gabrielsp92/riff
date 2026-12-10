@@ -4,11 +4,15 @@ import { ensureContext } from "@/lib/audioContext";
 import { loadPiano } from "@/lib/ear/sampler";
 import { GAME_IDS, MAX_LEVEL, localDayKey } from "@/lib/ear/progress";
 import { useGamesProgressStore, useGamesSessionStore } from "@/lib/ear/gamesStore";
-import { GAME_META, SHUFFLE_META } from "./meta";
+import { gameMeta } from "./meta";
+import { useT } from "@/lib/i18n";
+import { GAMES_STORAGE_UNAVAILABLE } from "@/lib/ear/gamesPersistence";
 import { TodayPanel } from "./TodayPanel";
 import { MonoLabel, PrimaryButton } from "./ui";
 
 export function GamesHome({ showToday = true }: { showToday?: boolean }) {
+  const T = useT();
+  const t = T.games;
   const progress = useGamesProgressStore((s) => s.progress);
   const persistenceError = useGamesProgressStore((s) => s.persistenceError);
   const openIntro = useGamesSessionStore((s) => s.openIntro);
@@ -18,14 +22,14 @@ export function GamesHome({ showToday = true }: { showToday?: boolean }) {
 
   const lastAccuracy = (game: string) => {
     const s = [...progress.sessions].reverse().find((x) => x.game === game);
-    return s ? `LAST ${Math.round((s.correct / s.total) * 100)}%` : "NOT PLAYED YET";
+    return s ? t.lastAccuracy(Math.round((s.correct / s.total) * 100)) : t.notPlayedYet;
   };
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       {persistenceError && (
         <div className="border-b-2 border-ink bg-accent-100 px-[18px] py-2 font-mono-rf text-[10px] tracking-[.1em] text-accent-700">
-          {persistenceError.toUpperCase()}
+          {(persistenceError === GAMES_STORAGE_UNAVAILABLE ? t.storageUnavailable : persistenceError).toUpperCase()}
         </div>
       )}
       {showToday && (
@@ -35,10 +39,10 @@ export function GamesHome({ showToday = true }: { showToday?: boolean }) {
       )}
 
       <div className="px-[18px] pt-[14px]">
-        <MonoLabel>EAR TRAINING · THEORY</MonoLabel>
-        <h1 className="mt-1 font-sans text-[30px] font-extrabold leading-none tracking-[-.02em]">DAILY PRACTICE</h1>
+        <MonoLabel>{t.earTrainingTheory}</MonoLabel>
+        <h1 className="mt-1 font-sans text-[30px] font-extrabold leading-none tracking-[-.02em]">{t.dailyPractice}</h1>
         <p className="mb-[14px] mt-2 max-w-[440px] text-[13px] leading-[1.5] text-neutral-700">
-          One round of each game, about five minutes. Hit your daily goal to keep the streak going.
+          {t.dailyBlurb}
         </p>
       </div>
 
@@ -52,12 +56,12 @@ export function GamesHome({ showToday = true }: { showToday?: boolean }) {
               className="flex min-h-[64px] items-center justify-between border-b-2 border-divider px-[18px] py-3 text-left"
             >
               <span>
-                <span className="block font-sans text-[17px] font-extrabold">{GAME_META[g].title}</span>
-                <span className="mt-[2px] block text-[12px] text-neutral-700">{GAME_META[g].blurb}</span>
+                <span className="block font-sans text-[17px] font-extrabold">{gameMeta(T, g).title}</span>
+                <span className="mt-[2px] block text-[12px] text-neutral-700">{gameMeta(T, g).blurb}</span>
               </span>
               <span className="ml-3 shrink-0 text-right font-mono-rf text-[10px] tracking-[.12em] text-neutral-700">
                 <span className="block font-bold text-ink">
-                  LV {lv.selected}/{MAX_LEVEL[g]}
+                  {t.lv(`${lv.selected}/${MAX_LEVEL[g]}`)}
                 </span>
                 <span className="block">{lastAccuracy(g)}</span>
               </span>
@@ -70,12 +74,12 @@ export function GamesHome({ showToday = true }: { showToday?: boolean }) {
         >
           <span>
             <span className="block font-sans text-[17px] font-extrabold">
-              {SHUFFLE_META.title}
+              {t.shuffle.title}
             </span>
-            <span className="mt-[2px] block text-[12px] text-neutral-700">{SHUFFLE_META.blurb}</span>
+            <span className="mt-[2px] block text-[12px] text-neutral-700">{t.shuffle.blurb}</span>
           </span>
           <span className="ml-3 shrink-0 text-right font-mono-rf text-[10px] tracking-[.12em] text-neutral-700">
-            <span className="block font-bold text-ink">ALL GAMES</span>
+            <span className="block font-bold text-ink">{t.allGames}</span>
             <span className="block">{lastAccuracy("shuffle")}</span>
           </span>
         </button>
@@ -83,8 +87,8 @@ export function GamesHome({ showToday = true }: { showToday?: boolean }) {
           onClick={openStats}
           className="flex min-h-[52px] items-center justify-between border-b-2 border-ink px-[18px] py-3 text-left font-sans text-[13px] font-extrabold tracking-[.08em]"
         >
-          <span>PROGRESS &amp; STATS</span>
-          <span className="font-mono-rf text-[10px] text-neutral-700">{progress.sessions.length} ROUNDS</span>
+          <span>{t.progressStats}</span>
+          <span className="font-mono-rf text-[10px] text-neutral-700">{t.rounds(progress.sessions.length)}</span>
         </button>
       </div>
 
@@ -96,7 +100,7 @@ export function GamesHome({ showToday = true }: { showToday?: boolean }) {
           startDaily();
         }}
       >
-        {goalMet ? "PRACTICE AGAIN · GOAL MET TODAY" : "START DAILY PRACTICE"}
+        {goalMet ? t.practiceAgain : t.startDaily}
       </PrimaryButton>
     </div>
   );

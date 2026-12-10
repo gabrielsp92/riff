@@ -5,12 +5,14 @@ import { useTransportStore } from "@/lib/store";
 import { TUNINGS, TUNING_NAMES, stringFreq, transposeTuning } from "@/lib/music";
 import { playReferenceTone } from "@/lib/referenceTone";
 import { useTunerDisplay } from "./useTunerDisplay";
+import { useT } from "@/lib/i18n";
 import { MicGate } from "./MicGate";
 import { TransposeControl } from "./TransposeControl";
 
 
 export function TunerDesktop() {
   const { requestMic, micRemembered } = useTuner();
+  const t = useT().tuner;
   const {
     tuning,
     setTuning,
@@ -44,8 +46,8 @@ export function TunerDesktop() {
     <>
       <div className="flex min-w-0 flex-col">
         <div className="flex items-center justify-between border-b-2 border-ink px-[22px] py-[14px] font-mono-rf text-[10px] tracking-[.14em] text-neutral-700">
-          <span>{tuningLabel} · A4 = 440 HZ · CHROMATIC</span>
-          <span>MIC LEVEL {Math.round(micLevel * 100)}%</span>
+          <span>{tuningLabel} · A4 = 440 HZ · {t.chromatic}</span>
+          <span>{t.micLevel} {Math.round(micLevel * 100)}%</span>
         </div>
 
         {permission !== "granted" ? (
@@ -61,7 +63,7 @@ export function TunerDesktop() {
               </span>
               {inTune && (
                 <span className="mb-[30px] bg-accent px-3 py-2 font-sans text-xs font-extrabold tracking-[.14em] text-white">
-                  IN TUNE
+                  {t.inTune}
                 </span>
               )}
             </div>
@@ -82,10 +84,10 @@ export function TunerDesktop() {
                 <span>−50</span>
                 <span className="text-ink">
                   {detected
-                    ? `${detected.cents >= 0 ? "+" : ""}${detected.cents} CENTS${
-                        detected.cents === 0 ? "" : detected.cents > 0 ? " SHARP" : " FLAT"
+                    ? `${t.cents(`${detected.cents >= 0 ? "+" : ""}${detected.cents}`)}${
+                        detected.cents === 0 ? "" : detected.cents > 0 ? ` ${t.sharp}` : ` ${t.flat}`
                       }`
-                    : "NO SIGNAL"}
+                    : t.noSignal}
                 </span>
                 <span>+50</span>
               </div>
@@ -120,7 +122,7 @@ export function TunerDesktop() {
 
         <div className="flex min-h-0 flex-1 flex-col gap-[14px] border-t-2 border-ink px-[22px] py-[18px]">
           <div className="flex justify-between font-mono-rf text-[10px] tracking-[.14em] text-neutral-700">
-            <span>METRONOME · {running ? "RUNNING" : "STOPPED"}</span>
+            <span>{t.metronome} · {running ? t.running : t.stopped}</span>
             <span>
               {meter[0]}/{meter[1]}
             </span>
@@ -144,10 +146,10 @@ export function TunerDesktop() {
 
       <div className="flex min-h-0 flex-col border-l-2 border-ink">
         <div className="border-b-2 border-ink px-[18px] py-[14px] font-mono-rf text-[10px] tracking-[.14em] text-neutral-700">
-          TUNINGS
+          {t.tuningsHeader}
         </div>
         <div className="flex flex-col gap-2 border-b-2 border-ink p-[18px]">
-          <div className="font-mono-rf text-[10px] tracking-[.14em] text-neutral-700">TRANSPOSE</div>
+          <div className="font-mono-rf text-[10px] tracking-[.14em] text-neutral-700">{t.transpose}</div>
           <TransposeControl
             semitoneShift={semitoneShift}
             shiftLabel={shiftLabel}
@@ -166,7 +168,7 @@ export function TunerDesktop() {
                   selected ? "bg-accent text-white" : "bg-neutral-200"
                 }`}
               >
-                <span className="font-sans text-[13px] font-extrabold">{name.toUpperCase()}</span>
+                <span className="font-sans text-[13px] font-extrabold">{t.tunings[name]}</span>
                 <span
                   className={`font-mono-rf text-[10px] font-bold ${
                     selected ? "text-white" : "text-neutral-700"

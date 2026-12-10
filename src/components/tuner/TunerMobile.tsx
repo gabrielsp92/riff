@@ -4,11 +4,13 @@ import { useTuner } from "@/hooks/useTuner";
 import { TUNINGS, TUNING_NAMES, stringFreq, transposeTuning } from "@/lib/music";
 import { playReferenceTone } from "@/lib/referenceTone";
 import { useTunerDisplay } from "./useTunerDisplay";
+import { useT } from "@/lib/i18n";
 import { MicGate } from "./MicGate";
 import { TransposeControl } from "./TransposeControl";
 
 export function TunerMobile() {
   const { requestMic, micRemembered } = useTuner();
+  const t = useT().tuner;
   const {
     tuning,
     setTuning,
@@ -38,7 +40,7 @@ export function TunerMobile() {
   return (
     <div className="flex flex-1 flex-col min-h-0">
       <div className="px-[18px] pt-4 font-mono-rf text-[10px] font-bold tracking-[.14em] text-neutral-700">
-        {tuningLabel} · A4 = 440 HZ · STRING {stringNumber}
+        {tuningLabel} · A4 = 440 HZ · {t.string(stringNumber)}
       </div>
 
       {permission !== "granted" ? (
@@ -69,14 +71,14 @@ export function TunerMobile() {
             <div className="flex items-center justify-between pt-3">
               <span className="font-mono-rf text-[13px] font-bold tracking-[.1em]">
                 {detected
-                  ? `${detected.cents >= 0 ? "+" : ""}${detected.cents} CENTS${
-                      detected.cents === 0 ? "" : detected.cents > 0 ? " · SHARP" : " · FLAT"
+                  ? `${t.cents(`${detected.cents >= 0 ? "+" : ""}${detected.cents}`)}${
+                      detected.cents === 0 ? "" : detected.cents > 0 ? ` · ${t.sharp}` : ` · ${t.flat}`
                     }`
-                  : "— NO SIGNAL —"}
+                  : `— ${t.noSignal} —`}
               </span>
               {inTune && (
                 <span className="bg-accent px-[10px] py-[6px] font-sans text-[10px] font-extrabold tracking-[.14em] text-white">
-                  IN TUNE
+                  {t.inTune}
                 </span>
               )}
             </div>
@@ -109,7 +111,7 @@ export function TunerMobile() {
 
       <div className="flex flex-col gap-[10px] border-t-2 border-divider px-[18px] pb-3 pt-[14px]">
         <div className="font-mono-rf text-[10px] font-bold tracking-[.14em] text-neutral-700">
-          MIC INPUT · CHROMATIC
+          {t.micInput} · {t.chromatic}
         </div>
         <div className="flex h-[52px] items-end gap-[3px]">
           {bars.map((v, i) => (
@@ -125,7 +127,7 @@ export function TunerMobile() {
       <div className="min-h-0 flex-1 border-t-2 border-divider px-[18px] pb-3 pt-3">
         <div className="mb-2 flex items-center justify-between gap-3">
           <span className="font-mono-rf text-[10px] font-bold tracking-[.14em] text-neutral-700">
-            TUNINGS
+            {t.tuningsHeader}
           </span>
           <div className="w-[160px]">
             <TransposeControl
@@ -148,7 +150,7 @@ export function TunerMobile() {
                   selected ? "bg-accent text-white" : "bg-neutral-200"
                 }`}
               >
-                <span className="font-sans text-[12px] font-extrabold">{name.toUpperCase()}</span>
+                <span className="font-sans text-[12px] font-extrabold">{t.tunings[name]}</span>
                 <span
                   className={`font-mono-rf text-[9px] font-bold ${
                     selected ? "text-white" : "text-neutral-700"

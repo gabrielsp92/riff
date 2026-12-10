@@ -2,6 +2,11 @@
 // of concepts. Add a topic or a concept by appending to CONCEPT_TOPICS — the
 // UI renders whatever is here. Examples are written in C so they line up with
 // the piano strip; MIDI 60 = middle C.
+//
+// This file holds the English text; Portuguese and Spanish live in
+// concepts.text.ts, keyed by the same ids. Use getConceptTopics(locale).
+import type { Locale } from "./i18n/locales";
+import { CONCEPTS_TEXT } from "./concepts.text";
 
 export type ConceptExample =
   // Notes played one after another (a scale or melody), shown together on the strip.
@@ -233,8 +238,48 @@ export const CONCEPT_TOPICS: ConceptTopic[] = [
   },
 ];
 
-export function findConcept(conceptId: string): { topic: ConceptTopic; concept: Concept } | null {
-  for (const topic of CONCEPT_TOPICS) {
+const localized = new Map<Locale, ConceptTopic[]>();
+
+/** CONCEPT_TOPICS with names, summaries, facts and explanations in `locale`. */
+export function getConceptTopics(locale: Locale = "en"): ConceptTopic[] {
+  const text = CONCEPTS_TEXT[locale];
+  if (!text) return CONCEPT_TOPICS;
+  let topics = localized.get(locale);
+  if (!topics) {
+    topics = CONCEPT_TOPICS.map((topic) => {
+      const tt = text.topics[topic.id];
+      if (!tt) return topic;
+      return {
+        ...topic,
+        name: tt.name,
+        description: tt.description,
+        concepts: topic.concepts.map((concept) => {
+          const ct = tt.concepts[concept.id];
+          if (!ct) return concept;
+          return {
+            ...concept,
+            name: ct.name,
+            summary: ct.summary,
+            body: ct.body,
+            facts: concept.facts?.map((f, i) => ({
+              label: text.factLabels[f.label] ?? f.label,
+              value: ct.facts?.[i] ?? f.value,
+            })),
+            example: concept.example && ct.example ? { ...concept.example, label: ct.example } : concept.example,
+          };
+        }),
+      };
+    });
+    localized.set(locale, topics);
+  }
+  return topics;
+}
+
+export function findConcept(
+  conceptId: string,
+  locale: Locale = "en"
+): { topic: ConceptTopic; concept: Concept } | null {
+  for (const topic of getConceptTopics(locale)) {
     const concept = topic.concepts.find((c) => c.id === conceptId);
     if (concept) return { topic, concept };
   }

@@ -5,6 +5,8 @@ import { uniqueChordIds } from "@/lib/chords";
 import { useSheetsNavStore, useSheetsStore } from "@/lib/store";
 import { AUTOSCROLL_SPEEDS, useAutoscroll } from "@/hooks/useAutoscroll";
 import { ChordDetail } from "./ChordDetail";
+import { useT } from "@/lib/i18n";
+import { STORAGE_UNAVAILABLE_MESSAGE } from "@/lib/sheetsPersistence";
 import { ChordLyricLine } from "./ChordLyricLine";
 import {
   highlightRangesForLine,
@@ -22,13 +24,14 @@ import {
 // SheetViewerMobile (§5.8) — the two-column verse/chorus body + right panel
 // for chord chips/tablature/piano/transpose controls is the desktop-only
 // difference (docs/DESIGN.md's desktop chord-sheets spec). Unlike the mobile
-// viewer, this component renders its own "← SHEETS" back control (top of
+// viewer, this component renders its own "{t.backToSheets}" back control (top of
 // the main pane) rather than relying on a wrapper — desktop's two-grid-
 // column composition (main pane + right panel as sibling grid children,
 // same pattern as TunerDesktop/MetronomeDesktop) doesn't leave room for a
 // shared back-button row above just the main pane. SheetsDesktop.tsx does
 // not render a second one for this screen.
 export function SheetViewerDesktop({ sheetId }: { sheetId: string }) {
+  const t = useT().sheets;
   const hydrated = useSheetsStore((s) => s.hydrated);
   const persistenceError = useSheetsStore((s) => s.persistenceError);
   const sheet = useSheetsStore((s) => s.getSheet(sheetId));
@@ -46,7 +49,7 @@ export function SheetViewerDesktop({ sheetId }: { sheetId: string }) {
   // Delete/duplicate (sheets-icd-v2.md §6.9, Assumption P) — same behavior
   // as SheetViewerMobile.tsx.
   const handleDelete = () => {
-    if (!window.confirm(`Delete "${sheet?.title ?? "this sheet"}"? This can't be undone.`)) return;
+    if (!window.confirm(t.confirmDelete(sheet?.title ?? t.thisSheet))) return;
     useSheetsStore.getState().removeSheet(sheetId);
     openList();
   };
@@ -65,7 +68,7 @@ export function SheetViewerDesktop({ sheetId }: { sheetId: string }) {
 
   const persistenceBanner = persistenceError && (
     <div className="border-b-2 border-divider bg-neutral-200 px-[22px] py-2 font-mono-rf text-[10px] tracking-[.1em] text-neutral-700">
-      {persistenceError}
+      {persistenceError === STORAGE_UNAVAILABLE_MESSAGE ? t.storageUnavailable : persistenceError}
     </div>
   );
 
@@ -74,7 +77,7 @@ export function SheetViewerDesktop({ sheetId }: { sheetId: string }) {
       onClick={openList}
       className="border-b-2 border-ink px-[22px] py-[14px] text-left font-mono-rf text-[10px] font-bold tracking-[.14em] text-neutral-700"
     >
-      ← SHEETS
+      {t.backToSheets}
     </button>
   );
 
@@ -85,8 +88,8 @@ export function SheetViewerDesktop({ sheetId }: { sheetId: string }) {
           {backButton}
           {persistenceBanner}
           <div className="flex h-full flex-col items-center justify-center gap-2 p-8 text-center">
-            <div className="font-mono-rf text-[10px] tracking-[.14em] text-neutral-600">LOADING…</div>
-            <p className="max-w-[260px] text-sm text-neutral-700">Loading this sheet.</p>
+            <div className="font-mono-rf text-[10px] tracking-[.14em] text-neutral-600">{t.loading}</div>
+            <p className="max-w-[260px] text-sm text-neutral-700">{t.loadingSheet}</p>
           </div>
         </div>
         <div className="border-l-2 border-ink" />
@@ -101,15 +104,15 @@ export function SheetViewerDesktop({ sheetId }: { sheetId: string }) {
           {backButton}
           {persistenceBanner}
           <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
-            <div className="font-mono-rf text-[10px] tracking-[.14em] text-neutral-600">SHEET NOT FOUND</div>
+            <div className="font-mono-rf text-[10px] tracking-[.14em] text-neutral-600">{t.sheetNotFound}</div>
             <p className="max-w-[260px] text-sm text-neutral-700">
-              This sheet may have been deleted or the link is stale.
+              {t.sheetNotFoundBody}
             </p>
             <button
               onClick={openList}
               className="bg-accent px-4 py-3 font-sans text-xs font-extrabold tracking-[.1em] text-white hover:bg-accent-600 active:bg-accent-700"
             >
-              ← SHEETS
+              {t.backToSheets}
             </button>
           </div>
         </div>
@@ -155,7 +158,7 @@ export function SheetViewerDesktop({ sheetId }: { sheetId: string }) {
         <div className="border-b-2 border-ink px-[22px] py-[18px]">
           <div className="font-sans text-[40px] font-extrabold leading-[1] tracking-[-.02em]">{sheet.title}</div>
           <div className="mt-2 font-mono-rf text-[11px] tracking-[.12em] text-neutral-700">
-            KEY OF {sheet.key ?? "—"} · {sheet.bpm} BPM · {sheet.timeSignature.beats}/{sheet.timeSignature.unit}
+            {t.keyOf(sheet.key ?? "—")} · {sheet.bpm} BPM · {sheet.timeSignature.beats}/{sheet.timeSignature.unit}
             {currentSectionLabel ? ` · ${currentSectionLabel.toUpperCase()}` : ""}
           </div>
         </div>
@@ -176,14 +179,16 @@ export function SheetViewerDesktop({ sheetId }: { sheetId: string }) {
 
         {autoscroll.enabled && (
           <div className="flex items-center gap-[6px] border-b-2 border-divider px-[22px] py-2 font-mono-rf text-[9px] tracking-[.1em] text-neutral-700">
-            <span>AUTOSCROLL{autoscroll.paused ? " · PAUSED" : " · ON"}</span>
+            <span>
+              {t.autoscroll} · {autoscroll.paused ? t.paused : t.on}
+            </span>
             {AUTOSCROLL_SPEEDS.map((s) => (
               <button
                 key={s}
                 onClick={() => autoscroll.setSpeed(s)}
                 className={`px-[10px] py-1 font-bold ${autoscroll.speed === s ? "bg-ink text-bg" : "bg-neutral-200 text-ink"}`}
               >
-                {s.toUpperCase()}
+                {t.speeds[s]}
               </button>
             ))}
           </div>
@@ -192,13 +197,13 @@ export function SheetViewerDesktop({ sheetId }: { sheetId: string }) {
         <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto px-[22px] py-[18px]">
           {sheet.sections.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
-              <div className="font-mono-rf text-[10px] tracking-[.14em] text-neutral-600">NO CONTENT YET</div>
-              <p className="max-w-[300px] text-sm text-neutral-700">This sheet doesn&apos;t have any content yet.</p>
+              <div className="font-mono-rf text-[10px] tracking-[.14em] text-neutral-600">{t.noContentYet}</div>
+              <p className="max-w-[300px] text-sm text-neutral-700">{t.noContentBody}</p>
               <button
                 onClick={() => openEditor(sheetId)}
                 className="bg-accent px-4 py-3 font-sans text-xs font-extrabold tracking-[.1em] text-white hover:bg-accent-600 active:bg-accent-700"
               >
-                EDIT SHEET
+                {t.editSheet}
               </button>
             </div>
           ) : (
@@ -212,16 +217,15 @@ export function SheetViewerDesktop({ sheetId }: { sheetId: string }) {
 
       <div className="flex min-h-0 flex-col border-l-2 border-ink">
         <div className="flex items-center justify-between border-b-2 border-ink px-[18px] py-[14px] font-mono-rf text-[10px] tracking-[.14em] text-neutral-700">
-          <span>CHORD SHEET</span>
+          <span>{t.chordSheet}</span>
         </div>
 
         <div className="flex gap-[2px] border-b-2 border-divider px-[18px] py-[14px]">
           <span className="font-mono-rf bg-neutral-200 px-2 py-1 text-[10px] font-bold tracking-[.08em]">
-            CAPO {sheet.capo}
+            {t.capo(sheet.capo)}
           </span>
           <span className="font-mono-rf bg-neutral-200 px-2 py-1 text-[10px] font-bold tracking-[.08em]">
-            {sheet.transposeSemitones > 0 ? "+" : ""}
-            {sheet.transposeSemitones} SEMI
+            {t.semi(`${sheet.transposeSemitones > 0 ? "+" : ""}${sheet.transposeSemitones}`)}
           </span>
         </div>
 
@@ -230,7 +234,7 @@ export function SheetViewerDesktop({ sheetId }: { sheetId: string }) {
             onClick={() => sendToMetronome(sheet)}
             className="border-2 border-ink px-3 py-[10px] text-left font-sans text-xs font-extrabold tracking-[.08em] hover:bg-accent-100 active:bg-accent-200"
           >
-            SEND TO METRONOME
+            {t.sendToMetronome}
           </button>
           <button
             onClick={autoscroll.toggle}
@@ -238,25 +242,25 @@ export function SheetViewerDesktop({ sheetId }: { sheetId: string }) {
               autoscroll.enabled ? "bg-accent text-white" : "border-2 border-ink hover:bg-accent-100 active:bg-accent-200"
             }`}
           >
-            AUTOSCROLL {autoscroll.enabled ? (autoscroll.paused ? "· PAUSED" : "· ON") : "· OFF"}
+            {t.autoscroll} · {autoscroll.enabled ? (autoscroll.paused ? t.paused : t.on) : t.off}
           </button>
           <button
             onClick={handleDuplicate}
             className="border-2 border-ink px-3 py-[10px] text-left font-sans text-xs font-extrabold tracking-[.08em] hover:bg-accent-100 active:bg-accent-200"
           >
-            DUPLICATE
+            {t.duplicate}
           </button>
           <button
             onClick={handleDelete}
             className="border-2 border-ink px-3 py-[10px] text-left font-sans text-xs font-extrabold tracking-[.08em] text-accent-700 hover:bg-accent-100 active:bg-accent-200"
           >
-            DELETE
+            {t.delete}
           </button>
         </div>
 
         {chordIds.length > 0 && (
           <div className="border-b-2 border-divider px-[18px] py-[14px]">
-            <div className="mb-2 font-mono-rf text-[10px] tracking-[.14em] text-neutral-600">CHORDS</div>
+            <div className="mb-2 font-mono-rf text-[10px] tracking-[.14em] text-neutral-600">{t.chords}</div>
             <div className="flex flex-wrap gap-[6px]">
               {chordIds.map((id) => (
                 <button
@@ -280,7 +284,7 @@ export function SheetViewerDesktop({ sheetId }: { sheetId: string }) {
             <ChordDetail writtenChordId={displayedChordId} sheet={sheet} />
           ) : (
             <div className="p-[18px] font-mono-rf text-[10px] tracking-[.14em] text-neutral-600">
-              NO CHORDS IN THIS SHEET
+              {t.noChordsInSheet}
             </div>
           )}
         </div>

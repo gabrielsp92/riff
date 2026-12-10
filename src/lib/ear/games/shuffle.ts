@@ -4,6 +4,7 @@
 import { GAME_IDS, GameId, ItemStat, ROUND_LENGTH } from "../progress";
 import { GENERATORS } from "./index";
 import type { Question } from "./types";
+import type { Locale } from "../../i18n/locales";
 
 export interface ShuffleItem {
   game: GameId;
@@ -45,13 +46,14 @@ export interface BuildShuffleArgs {
   now: number;
   rng: () => number;
   length?: number;
+  locale?: Locale;
 }
 
-export function buildShuffleRound({ levels, stats, now, rng, length = ROUND_LENGTH }: BuildShuffleArgs): ShuffleItem[] {
+export function buildShuffleRound({ levels, stats, now, rng, length = ROUND_LENGTH, locale = "en" }: BuildShuffleArgs): ShuffleItem[] {
   const history: Record<GameId, string[]> = { chord: [], interval: [], trivia: [] };
   return planShuffle(length, rng).map((game) => {
     const level = levels[game];
-    const question = GENERATORS[game]({ level, stats, history: history[game], now, rng });
+    const question = GENERATORS[game]({ level, stats, history: history[game], now, rng, locale });
     history[game].push(question.itemKey);
     return { game, level, question };
   });

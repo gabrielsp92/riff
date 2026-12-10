@@ -1,6 +1,7 @@
 "use client";
 
 import { useTunerStore } from "@/lib/store";
+import { useT } from "@/lib/i18n";
 import {
   TUNINGS,
   formatSemitoneShift,
@@ -20,11 +21,12 @@ export function useTunerDisplay() {
   const micLevel = useTunerStore((s) => s.micLevel);
   const bars = useTunerStore((s) => s.bars);
   const permission = useTunerStore((s) => s.permission);
+  const tt = useT().tuner;
 
   const strings = transposeTuning(TUNINGS[tuning], semitoneShift);
   const shiftLabel = formatSemitoneShift(semitoneShift);
   // e.g. "STANDARD E −1 ST" — used in headers so the shift is always visible.
-  const tuningLabel = `${tuning.toUpperCase()}${shiftLabel ? ` ${shiftLabel}` : ""}`;
+  const tuningLabel = `${tt.tunings[tuning]}${shiftLabel ? ` ${shiftLabel}` : ""}`;
   const cents = detected?.cents ?? 0;
   const clampedCents = Math.max(-50, Math.min(50, cents));
   const percent = ((clampedCents + 50) / 100) * 100;

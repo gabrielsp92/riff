@@ -1,4 +1,5 @@
 import type { GameId } from "../progress";
+import type { Locale } from "../../i18n/locales";
 
 export type AudioSpec =
   | { kind: "chord"; midis: number[] }
@@ -34,4 +35,5 @@ export interface GenerateArgs {
   history: string[]; // item keys already asked this round
   now: number;
   rng: () => number;
+  locale?: Locale; // language of the question text; defaults to English
 }

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { KNOWN_CHORD_IDS } from "@/lib/chords";
+import { useT } from "@/lib/i18n";
 
 // Shared chord-id picker (sheets-icd-v2.md §6.4). A text input with
 // autocomplete suggestions drawn from KNOWN_CHORD_IDS, filtered
@@ -18,6 +19,7 @@ export interface ChordPickerProps {
 }
 
 export function ChordPicker({ initialValue, onConfirm, onRemove, onCancel }: ChordPickerProps) {
+  const t = useT().sheets;
   const [text, setText] = useState(initialValue);
 
   const suggestions = useMemo(() => {
@@ -43,8 +45,8 @@ export function ChordPicker({ initialValue, onConfirm, onRemove, onCancel }: Cho
           if (e.key === "Enter") handleConfirm();
           if (e.key === "Escape") onCancel();
         }}
-        placeholder="Chord (e.g. E5, Am, D7) — or type anything"
-        aria-label="Chord id"
+        placeholder={t.chordPlaceholder}
+        aria-label={t.chordAria}
         className="w-full border-2 border-ink bg-transparent px-2 py-2 font-mono-rf text-[13px] text-ink outline-none focus-visible:outline-2 focus-visible:outline-accent"
       />
 
@@ -67,7 +69,7 @@ export function ChordPicker({ initialValue, onConfirm, onRemove, onCancel }: Cho
           onClick={onCancel}
           className="font-mono-rf text-[10px] font-bold tracking-[.1em] text-neutral-600 hover:text-accent"
         >
-          CANCEL
+          {t.cancel}
         </button>
         <div className="flex items-center gap-2">
           {onRemove && (
@@ -75,7 +77,7 @@ export function ChordPicker({ initialValue, onConfirm, onRemove, onCancel }: Cho
               onClick={onRemove}
               className="font-mono-rf text-[10px] font-bold tracking-[.1em] text-accent"
             >
-              REMOVE CHORD
+              {t.removeChord}
             </button>
           )}
           <button
@@ -83,7 +85,7 @@ export function ChordPicker({ initialValue, onConfirm, onRemove, onCancel }: Cho
             disabled={text.trim() === ""}
             className="bg-accent px-3 py-[6px] font-sans text-[11px] font-extrabold tracking-[.08em] text-white hover:bg-accent-600 disabled:opacity-40"
           >
-            CONFIRM
+            {t.confirm}
           </button>
         </div>
       </div>

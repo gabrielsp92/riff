@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { tokenizeWords, useSheetEditorStore, WordToken } from "@/lib/store";
 import { ChordPicker } from "./ChordPicker";
+import { useT } from "@/lib/i18n";
 
 // Per-line chord-placement editor (sheets-icd-v2.md §6.3, Assumption G).
 // Two modes, switched by the user per line (not globally):
@@ -32,6 +33,7 @@ export interface ChordPlacementEditorProps {
 }
 
 export function ChordPlacementEditor({ sectionId, lineIndex, onHighlightChord }: ChordPlacementEditorProps) {
+  const t = useT().sheets;
   const line = useSheetEditorStore(
     (s) => s.draft?.sections.find((sec) => sec.id === sectionId)?.lines[lineIndex]
   );
@@ -70,7 +72,7 @@ export function ChordPlacementEditor({ sectionId, lineIndex, onHighlightChord }:
             mode === "text" ? "bg-accent text-white" : "bg-neutral-200"
           }`}
         >
-          TEXT
+          {t.text}
         </button>
         <button
           onClick={() => setMode("placement")}
@@ -78,7 +80,7 @@ export function ChordPlacementEditor({ sectionId, lineIndex, onHighlightChord }:
             mode === "placement" ? "bg-accent text-white" : "bg-neutral-200"
           }`}
         >
-          PLACE CHORDS
+          {t.placeChords}
         </button>
       </div>
 
@@ -94,12 +96,12 @@ export function ChordPlacementEditor({ sectionId, lineIndex, onHighlightChord }:
             }
           }}
           rows={2}
-          placeholder="Line lyrics (blank = instrumental)"
-          aria-label="Line lyrics"
+          placeholder={t.lyricsPlaceholder}
+          aria-label={t.lyricsAria}
           className="w-full resize-none border-2 border-ink bg-transparent px-2 py-2 font-mono-rf text-[13px] text-ink outline-none focus-visible:outline-2 focus-visible:outline-accent"
         />
       ) : tokens.length === 0 ? (
-        <p className="font-mono-rf text-[11px] text-neutral-500">Line is empty — switch to TEXT mode to add lyrics.</p>
+        <p className="font-mono-rf text-[11px] text-neutral-500">{t.lineEmpty}</p>
       ) : (
         <div className="flex flex-wrap items-end gap-x-1 gap-y-2">
           {tokens.map((token) => {
@@ -144,7 +146,7 @@ export function ChordPlacementEditor({ sectionId, lineIndex, onHighlightChord }:
               }}
               className="w-full border-2 border-ink bg-neutral-200 px-3 py-2 font-mono-rf text-[10px] font-bold tracking-[.08em] hover:bg-accent-100"
             >
-              HIGHLIGHT THIS CHORD
+              {t.highlightThisChord}
             </button>
           )}
         </div>
