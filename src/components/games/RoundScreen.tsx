@@ -6,11 +6,14 @@ import { ROUND_LENGTH } from "@/lib/ear/progress";
 import { useGamesProgressStore, useGamesSessionStore } from "@/lib/ear/gamesStore";
 import type { AudioSpec } from "@/lib/ear/games/types";
 import { PianoStrip } from "../shared/PianoStrip";
-import { GAME_META, SHUFFLE_META } from "./meta";
+import { gameMeta } from "./meta";
+import { useT } from "@/lib/i18n";
 import { usePiano } from "./usePiano";
 import { MonoLabel, PrimaryButton } from "./ui";
 
 export function RoundScreen() {
+  const T = useT();
+  const t = T.games;
   const round = useGamesSessionStore((s) => s.round)!;
   const dailyQueue = useGamesSessionStore((s) => s.dailyQueue);
   const answer = useGamesSessionStore((s) => s.answer);
@@ -80,12 +83,12 @@ export function RoundScreen() {
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <div className="flex items-baseline justify-between px-[18px] pt-4">
         <MonoLabel>
-          {round.kind === "shuffle" && `${SHUFFLE_META.title} · `}
-          {GAME_META[round.game].title} · LV {round.level}
-          {dailyQueue ? ` · DAILY ${3 - dailyQueue.length}/3` : ""}
+          {round.kind === "shuffle" && `${t.shuffle.title} · `}
+          {gameMeta(T, round.game).title} · {t.lv(round.level)}
+          {dailyQueue ? ` · ${t.daily(3 - dailyQueue.length)}` : ""}
         </MonoLabel>
         <button onClick={quitRound} className="min-h-[32px] font-mono-rf text-[10px] font-bold tracking-[.14em] text-neutral-700">
-          QUIT ×
+          {t.quit}
         </button>
       </div>
 
@@ -108,7 +111,7 @@ export function RoundScreen() {
 
       <div className="px-[18px] pb-[14px] pt-[14px]">
         <MonoLabel>
-          QUESTION {round.index + 1} OF {ROUND_LENGTH}
+          {t.questionOf(round.index + 1, ROUND_LENGTH)}
         </MonoLabel>
         <p className={`mt-2 font-sans font-extrabold leading-[1.15] tracking-[-.01em] ${hasAudio ? "text-[22px]" : "text-[20px]"}`}>{q.prompt}</p>
       </div>
@@ -121,19 +124,19 @@ export function RoundScreen() {
             className="min-h-[64px] border-r-2 border-ink py-[14px] pl-[18px] text-left disabled:text-neutral-500"
           >
             <div className="font-mono-rf text-[9px] tracking-[.12em] text-neutral-600">
-              {audioReady ? (status === "fallback" ? "BASIC SOUND" : "PIANO") : `LOADING ${Math.round(progress * 100)}%`}
+              {audioReady ? (status === "fallback" ? t.basicSound : t.piano) : t.loading(Math.round(progress * 100))}
             </div>
-            <div className="mt-1 font-sans text-[17px] font-extrabold">▶ REPLAY</div>
+            <div className="mt-1 font-sans text-[17px] font-extrabold">{t.replay}</div>
           </button>
           {q.audio.kind === "chord" ? (
             <button onClick={() => play(q.audio, "arp")} disabled={!audioReady} className="py-[14px] pl-[18px] text-left">
-              <div className="font-mono-rf text-[9px] tracking-[.12em] text-neutral-600">ONE NOTE AT A TIME</div>
-              <div className="mt-1 font-sans text-[17px] font-extrabold">ARPEGGIATE</div>
+              <div className="font-mono-rf text-[9px] tracking-[.12em] text-neutral-600">{t.oneNoteAtATime}</div>
+              <div className="mt-1 font-sans text-[17px] font-extrabold">{t.arpeggiate}</div>
             </button>
           ) : q.context ? (
             <button onClick={() => play(q.context!, "block")} disabled={!audioReady} className="py-[14px] pl-[18px] text-left">
-              <div className="font-mono-rf text-[9px] tracking-[.12em] text-neutral-600">HEAR THE KEY&apos;S I CHORD</div>
-              <div className="mt-1 font-sans text-[17px] font-extrabold">PLAY KEY</div>
+              <div className="font-mono-rf text-[9px] tracking-[.12em] text-neutral-600">{t.hearKeysChord}</div>
+              <div className="mt-1 font-sans text-[17px] font-extrabold">{t.playKey}</div>
             </button>
           ) : (
             <div />
@@ -170,7 +173,7 @@ export function RoundScreen() {
       {answered && (
         <div className="flex flex-col gap-3 px-[18px] py-[14px]">
           <MonoLabel className={answered.correct ? "!text-accent-700" : ""}>
-            {answered.correct ? "CORRECT" : `NOT QUITE · YOU SAID ${chosenLabel?.toUpperCase()}`}
+            {answered.correct ? t.correct : t.notQuite(chosenLabel?.toUpperCase() ?? "")}
           </MonoLabel>
           <div className="font-sans text-[26px] font-extrabold leading-none tracking-[-.02em]">{q.reveal.title}</div>
           {q.reveal.lines.map((l) => (
@@ -182,15 +185,15 @@ export function RoundScreen() {
           {hasAudio && (
             <div className="grid grid-cols-2 border-2 border-ink">
               <button onClick={() => play(q.audio)} className="min-h-[44px] border-r-2 border-ink py-2 pl-3 text-left font-sans text-[11px] font-extrabold tracking-[.08em]">
-                ▶ HEAR {q.reveal.title.length > 14 ? "ANSWER" : q.reveal.title.toUpperCase()}
+                {q.reveal.title.length > 14 ? t.hearAnswer : t.hear(q.reveal.title.toUpperCase())}
               </button>
               {chosenAudio ? (
                 <button onClick={() => play(chosenAudio)} className="py-2 pl-3 text-left font-sans text-[11px] font-extrabold tracking-[.08em]">
-                  ▶ HEAR {chosenLabel?.toUpperCase()}
+                  {t.hear(chosenLabel?.toUpperCase() ?? "")}
                 </button>
               ) : (
                 <div className="py-2 pl-3 font-mono-rf text-[9px] tracking-[.12em] text-neutral-600">
-                  {round.replays > 0 ? `${round.replays} REPLAYS` : ""}
+                  {round.replays > 0 ? t.replays(round.replays) : ""}
                 </div>
               )}
             </div>
@@ -199,7 +202,7 @@ export function RoundScreen() {
       )}
 
       <div className="flex-1" />
-      {answered && <PrimaryButton onClick={next}>{isLast ? "SEE RESULTS" : "NEXT QUESTION"}</PrimaryButton>}
+      {answered && <PrimaryButton onClick={next}>{isLast ? t.seeResults : t.nextQuestion}</PrimaryButton>}
     </div>
   );
 }

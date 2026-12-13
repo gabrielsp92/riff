@@ -4,7 +4,8 @@ import { useState } from "react";
 import { create } from "zustand";
 import { ensureContext } from "@/lib/audioContext";
 import { loadPiano, playNote, stopAll } from "@/lib/ear/sampler";
-import { Concept, CONCEPT_TOPICS, ConceptExample, ConceptTopic, exampleMidis } from "@/lib/concepts";
+import { Concept, ConceptExample, ConceptTopic, exampleMidis, getConceptTopics } from "@/lib/concepts";
+import { useLocale, useT } from "@/lib/i18n";
 import { PianoStrip } from "../shared/PianoStrip";
 
 // Which concept is open. A tiny store (not local state) so it survives
@@ -26,14 +27,16 @@ const monoLabel = "font-mono-rf text-[10px] tracking-[.12em] text-neutral-700";
 
 export function ConceptsIndex({ highlightId }: { highlightId?: string | null }) {
   const open = useConceptsNavStore((s) => s.open);
+  const t = useT().concepts;
+  const topics = getConceptTopics(useLocale());
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <div className="border-b-2 border-ink px-[18px] py-4">
-        <div className={monoLabel}>MUSIC THEORY</div>
-        <span className="font-sans text-[22px] font-extrabold tracking-[-.02em]">CONCEPTS</span>
+        <div className={monoLabel}>{t.musicTheory}</div>
+        <span className="font-sans text-[22px] font-extrabold tracking-[-.02em]">{t.concepts}</span>
       </div>
-      {CONCEPT_TOPICS.map((topic) => (
+      {topics.map((topic) => (
         <TopicSection key={topic.id} topic={topic} highlightId={highlightId} onOpen={open} />
       ))}
     </div>
@@ -90,12 +93,13 @@ export function ConceptDetail({
   concept: Concept;
   onBack?: () => void;
 }) {
+  const t = useT().concepts;
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <div className="border-b-2 border-ink px-[22px] py-4">
         {onBack && (
           <button onClick={onBack} className={`${outlineBtn} mb-3`}>
-            ← CONCEPTS
+            ← {t.concepts}
           </button>
         )}
         <div className={monoLabel}>{topic.name.toUpperCase()}</div>
@@ -131,6 +135,7 @@ export function ConceptDetail({
 
 function ExamplePanel({ example }: { example: ConceptExample }) {
   const [loading, setLoading] = useState(false);
+  const t = useT().concepts;
 
   const play = async () => {
     ensureContext();
@@ -144,11 +149,11 @@ function ExamplePanel({ example }: { example: ConceptExample }) {
     <div className="flex flex-col gap-3 border-b-2 border-ink px-[22px] py-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <div className={monoLabel}>EXAMPLE</div>
+          <div className={monoLabel}>{t.example}</div>
           <div className="font-sans text-[15px] font-extrabold">{example.label}</div>
         </div>
         <button onClick={play} disabled={loading} className={primaryBtn}>
-          {loading ? "LOADING…" : "▶ PLAY"}
+          {loading ? t.loading : t.play}
         </button>
       </div>
       {example.kind === "chords" && (

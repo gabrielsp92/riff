@@ -6,6 +6,8 @@ import { AnnotationEditor, computeChordHighlightRange } from "./AnnotationEditor
 import { ChordOverrideEditor } from "./ChordOverrideEditor";
 import { ChordPlacementEditor } from "./ChordPlacementEditor";
 import { SectionEditor } from "./SectionEditor";
+import { useT } from "@/lib/i18n";
+import { STORAGE_UNAVAILABLE_MESSAGE } from "@/lib/sheetsPersistence";
 
 // Sheet editor, desktop layout (sheets-icd-v2.md §6). Same screen contract as
 // SheetEditorMobile.tsx (see that file's header note for the load()/hydration
@@ -27,31 +29,32 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 function MetaForm({ draft }: { draft: EditableSheet }) {
+  const t = useT().sheets;
   const updateMeta = useSheetEditorStore((s) => s.updateMeta);
 
   return (
     <div className="grid grid-cols-2 gap-x-6 gap-y-4 border-b-2 border-ink p-[22px]">
-      <Field label="TITLE">
+      <Field label={t.title}>
         <input
           type="text"
           value={draft.title}
           onChange={(e) => updateMeta({ title: e.target.value })}
-          placeholder="Untitled sheet"
+          placeholder={t.titlePlaceholder}
           className={inputClass}
         />
       </Field>
 
-      <Field label="KEY">
+      <Field label={t.key}>
         <input
           type="text"
           value={draft.key ?? ""}
           onChange={(e) => updateMeta({ key: e.target.value === "" ? undefined : e.target.value })}
-          placeholder="e.g. E"
+          placeholder={t.keyPlaceholder}
           className={inputClass}
         />
       </Field>
 
-      <Field label="TEMPO (BPM, 30–240)">
+      <Field label={t.tempoField}>
         <input
           type="number"
           min={30}
@@ -65,7 +68,7 @@ function MetaForm({ draft }: { draft: EditableSheet }) {
         />
       </Field>
 
-      <Field label="CAPO (0–11)">
+      <Field label={t.capoField}>
         <input
           type="number"
           min={0}
@@ -79,7 +82,7 @@ function MetaForm({ draft }: { draft: EditableSheet }) {
         />
       </Field>
 
-      <Field label="TIME SIGNATURE">
+      <Field label={t.timeSignature}>
         <div className="flex items-center gap-2">
           <input
             type="number"
@@ -107,7 +110,7 @@ function MetaForm({ draft }: { draft: EditableSheet }) {
         </div>
       </Field>
 
-      <Field label="TRANSPOSE (SEMI, −11…11)">
+      <Field label={t.transposeField}>
         <input
           type="number"
           min={-11}
@@ -136,23 +139,24 @@ function handleHighlightChord(sectionId: string, lineIndex: number, charIndex: n
 }
 
 function SectionsBody({ draft }: { draft: EditableSheet }) {
+  const t = useT().sheets;
   if (draft.sections.length === 0) {
     return (
       <p className="border-b-2 border-divider p-[22px] font-mono-rf text-[11px] text-neutral-500">
-        Add a section above to start placing lyrics and chords.
+        {t.addSectionFirst}
       </p>
     );
   }
 
   return (
     <div className="flex flex-col gap-4 border-b-2 border-divider p-[22px]">
-      <div className="font-mono-rf text-[10px] tracking-[.14em] text-neutral-600">LYRICS &amp; CHORDS</div>
+      <div className="font-mono-rf text-[10px] tracking-[.14em] text-neutral-600">{t.lyricsAndChords}</div>
       {draft.sections.map((section) => (
         <div key={section.id} className="flex flex-col gap-2 border-2 border-divider p-2">
           <div className="font-sans text-[13px] font-extrabold">{section.label}</div>
 
           {section.lines.length === 0 ? (
-            <p className="font-mono-rf text-[11px] text-neutral-500">No lines yet — add one above.</p>
+            <p className="font-mono-rf text-[11px] text-neutral-500">{t.noLinesYetAbove}</p>
           ) : (
             section.lines.map((_line, lineIndex) => (
               <div key={lineIndex} className="flex flex-col gap-2">
@@ -166,7 +170,7 @@ function SectionsBody({ draft }: { draft: EditableSheet }) {
             ))
           )}
 
-          <AnnotationEditor sectionId={section.id} lineIndex={0} label="SECTION" />
+          <AnnotationEditor sectionId={section.id} lineIndex={0} label={t.section} />
         </div>
       ))}
     </div>
@@ -174,6 +178,7 @@ function SectionsBody({ draft }: { draft: EditableSheet }) {
 }
 
 export function SheetEditorDesktop({ sheetId }: { sheetId: string | null }) {
+  const t = useT().sheets;
   const hydrated = useSheetsStore((s) => s.hydrated);
   const persistenceError = useSheetsStore((s) => s.persistenceError);
   const draft = useSheetEditorStore((s) => s.draft);
@@ -205,7 +210,7 @@ export function SheetEditorDesktop({ sheetId }: { sheetId: string | null }) {
     return (
       <>
         <div className="flex h-full flex-1 flex-col items-center justify-center gap-2 p-8 text-center">
-          <div className="font-mono-rf text-[10px] tracking-[.14em] text-neutral-600">LOADING…</div>
+          <div className="font-mono-rf text-[10px] tracking-[.14em] text-neutral-600">{t.loading}</div>
         </div>
         <div className="border-l-2 border-ink" />
       </>
@@ -216,12 +221,12 @@ export function SheetEditorDesktop({ sheetId }: { sheetId: string | null }) {
     return (
       <>
         <div className="flex h-full flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
-          <div className="font-mono-rf text-[10px] tracking-[.14em] text-neutral-600">SHEET NOT FOUND</div>
+          <div className="font-mono-rf text-[10px] tracking-[.14em] text-neutral-600">{t.sheetNotFound}</div>
           <button
             onClick={openList}
             className="bg-accent px-4 py-3 font-sans text-[12px] font-extrabold tracking-[.1em] text-white hover:bg-accent-600 active:bg-accent-700"
           >
-            ← SHEETS
+            {t.backToSheets}
           </button>
         </div>
         <div className="border-l-2 border-ink" />
@@ -236,27 +241,27 @@ export function SheetEditorDesktop({ sheetId }: { sheetId: string | null }) {
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="flex items-center justify-between border-b-2 border-ink px-[22px] py-[14px]">
           <span className="font-sans text-[18px] font-extrabold tracking-[-.02em]">
-            {editingSheetId === null ? "NEW SHEET" : "EDIT SHEET"}
+            {editingSheetId === null ? t.newSheetTitle : t.editSheet}
           </span>
           <div className="flex gap-2">
             <button
               onClick={handleCancel}
               className="px-3 py-2 font-sans text-[11px] font-extrabold tracking-[.08em] text-neutral-700 hover:text-accent"
             >
-              CANCEL
+              {t.cancel}
             </button>
             <button
               onClick={handleSave}
               className="bg-accent px-3 py-2 font-sans text-[11px] font-extrabold tracking-[.08em] text-white hover:bg-accent-600 active:bg-accent-700"
             >
-              SAVE
+              {t.save}
             </button>
           </div>
         </div>
 
         {persistenceError && (
           <div className="border-b-2 border-divider bg-neutral-200 px-[22px] py-2 font-mono-rf text-[10px] tracking-[.1em] text-neutral-700">
-            {persistenceError}
+            {persistenceError === STORAGE_UNAVAILABLE_MESSAGE ? t.storageUnavailable : persistenceError}
           </div>
         )}
 

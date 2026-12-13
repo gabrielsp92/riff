@@ -7,6 +7,7 @@ import { useSetlistStore, useToolStore, useTransportStore } from "@/lib/store";
 import { ToolId } from "@/lib/tools";
 import { selectInRound, useGamesSessionStore } from "@/lib/ear/gamesStore";
 import { stopAll } from "@/lib/ear/sampler";
+import { detectLocale, getMessages, useLocaleStore } from "@/lib/i18n";
 import { MobileShell } from "./MobileShell";
 import { DesktopShell } from "./DesktopShell";
 
@@ -32,6 +33,18 @@ export function Shell() {
   useEffect(() => {
     useSetlistStore.persist.rehydrate();
   }, []);
+
+  // Pick the UI language from the browser's settings. Done after mount so
+  // the static (English) prerender and the first client render match.
+  const locale = useLocaleStore((s) => s.locale);
+  useEffect(() => {
+    const langs = navigator.languages?.length ? navigator.languages : [navigator.language];
+    useLocaleStore.getState().setLocale(detectLocale(langs));
+  }, []);
+  useEffect(() => {
+    document.documentElement.lang = locale === "pt" ? "pt-BR" : locale;
+    document.title = getMessages(locale).shell.appTitle;
+  }, [locale]);
 
   const toggleRunning = useTransportStore((s) => s.toggleRunning);
   const nudgeBpm = useTransportStore((s) => s.nudgeBpm);

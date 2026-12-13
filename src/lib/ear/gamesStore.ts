@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { GENERATORS } from "./games";
+import { currentLocale } from "../i18n/store";
 import { buildShuffleRound, ShuffleItem } from "./games/shuffle";
 import type { Question } from "./games/types";
 import { createGamesIndexedDbStorage, GAMES_STORAGE_KEY } from "./gamesPersistence";
@@ -139,15 +140,9 @@ interface SessionState {
   finishDaily: () => void;
 }
 
-export const GAME_TITLES: Record<GameId, string> = {
-  chord: "CHORD GUESS",
-  interval: "NOTE DISTANCE",
-  trivia: "HARMONY TRIVIA",
-};
-
 function makeQuestion(game: GameId, level: number, history: string[]): Question {
   const { progress } = useGamesProgressStore.getState();
-  return GENERATORS[game]({ level, stats: progress.itemStats, history, now: Date.now(), rng: Math.random });
+  return GENERATORS[game]({ level, stats: progress.itemStats, history, now: Date.now(), rng: Math.random, locale: currentLocale() });
 }
 
 export const useGamesSessionStore = create<SessionState>((set, get) => ({
@@ -166,7 +161,7 @@ export const useGamesSessionStore = create<SessionState>((set, get) => ({
       const { progress } = useGamesProgressStore.getState();
       // Each game is asked at the level the player last chose for it.
       const levels = Object.fromEntries(GAME_IDS.map((g) => [g, progress.levels[g].selected])) as Record<GameId, number>;
-      const plan = buildShuffleRound({ levels, stats: progress.itemStats, now: Date.now(), rng: Math.random });
+      const plan = buildShuffleRound({ levels, stats: progress.itemStats, now: Date.now(), rng: Math.random, locale: currentLocale() });
       set({
         screen: "round",
         game,
