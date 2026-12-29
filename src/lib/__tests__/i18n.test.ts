@@ -54,7 +54,7 @@ function compareShape(ref: unknown, other: unknown, path: string, errors: string
     const b = Object.keys(other).sort();
     for (const k of a) if (!b.includes(k)) errors.push(`${path}.${k}: missing`);
     for (const k of b) if (!a.includes(k)) errors.push(`${path}.${k}: extra`);
-    for (const k of a) compareShape((ref as any)[k], (other as any)[k], `${path}.${k}`, errors);
+    for (const k of a) compareShape((ref as Record<string, unknown>)[k], (other as Record<string, unknown>)[k], `${path}.${k}`, errors);
   }
 }
 
