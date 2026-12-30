@@ -4,6 +4,7 @@ import { useState } from "react";
 import { lookupChordShape } from "@/lib/chords";
 import { NOTE_NAMES, NoteName } from "@/lib/music";
 import { Section, useSheetEditorStore } from "@/lib/store";
+import { useT } from "@/lib/i18n";
 
 // Chord voicing override editor (sheets-icd-v2.md §6.7, Assumption K).
 // Lists the chord ids used in the draft; tapping one opens an editor
@@ -59,6 +60,7 @@ function parsePianoKey(key: string): PianoKeyRow | null {
 }
 
 export function ChordOverrideEditor() {
+  const t = useT().sheets;
   const sections = useSheetEditorStore((s) => s.draft?.sections ?? []);
   const overrides = useSheetEditorStore((s) => s.draft?.chordOverrides ?? []);
   const setChordOverride = useSheetEditorStore((s) => s.setChordOverride);
@@ -100,10 +102,10 @@ export function ChordOverrideEditor() {
 
   return (
     <div className="flex flex-col gap-3 border-b-2 border-ink p-[18px]">
-      <div className="font-mono-rf text-[10px] tracking-[.14em] text-neutral-600">CHORD OVERRIDES</div>
+      <div className="font-mono-rf text-[10px] tracking-[.14em] text-neutral-600">{t.chordOverrides}</div>
 
       {chordIds.length === 0 ? (
-        <p className="font-mono-rf text-[11px] text-neutral-500">No chords placed yet.</p>
+        <p className="font-mono-rf text-[11px] text-neutral-500">{t.noChordsPlaced}</p>
       ) : (
         <div className="flex flex-wrap gap-[6px]">
           {chordIds.map((chordId) => {
@@ -129,14 +131,14 @@ export function ChordOverrideEditor() {
 
           <div>
             <div className="mb-1 font-mono-rf text-[10px] tracking-[.1em] text-neutral-600">
-              GUITAR FRETS (LOW TO HIGH: {STRING_LABELS.join(" ")})
+              {t.guitarFrets(STRING_LABELS.join(" "))}
             </div>
             <div className="grid grid-cols-6 gap-1">
               {frets.map((fret, i) => (
                 <select
                   key={i}
                   value={fret}
-                  aria-label={`Fret for string ${STRING_LABELS[i]}`}
+                  aria-label={t.fretAria(STRING_LABELS[i])}
                   onChange={(e) => {
                     const next = [...frets];
                     next[i] = e.target.value;
@@ -156,23 +158,23 @@ export function ChordOverrideEditor() {
 
           <div>
             <div className="mb-1 flex items-center justify-between font-mono-rf text-[10px] tracking-[.1em] text-neutral-600">
-              <span>PIANO KEYS</span>
+              <span>{t.pianoKeys}</span>
               <button
                 onClick={() => setPianoRows([...pianoRows, { note: "C", octave: 4 }])}
                 className="font-mono-rf text-[10px] font-bold text-accent"
               >
-                + ADD KEY
+                {t.addKey}
               </button>
             </div>
             <div className="flex flex-col gap-1">
               {pianoRows.length === 0 && (
-                <p className="font-mono-rf text-[11px] text-neutral-500">No piano keys — add one above.</p>
+                <p className="font-mono-rf text-[11px] text-neutral-500">{t.noPianoKeys}</p>
               )}
               {pianoRows.map((row, i) => (
                 <div key={i} className="flex items-center gap-1">
                   <select
                     value={row.note}
-                    aria-label={`Note for piano key ${i + 1}`}
+                    aria-label={t.noteForKeyAria(i + 1)}
                     onChange={(e) => {
                       const next = [...pianoRows];
                       next[i] = { ...next[i], note: e.target.value as NoteName };
@@ -188,7 +190,7 @@ export function ChordOverrideEditor() {
                   </select>
                   <select
                     value={row.octave}
-                    aria-label={`Octave for piano key ${i + 1}`}
+                    aria-label={t.octaveForKeyAria(i + 1)}
                     onChange={(e) => {
                       const next = [...pianoRows];
                       next[i] = { ...next[i], octave: Number(e.target.value) };
@@ -206,7 +208,7 @@ export function ChordOverrideEditor() {
                     onClick={() => setPianoRows(pianoRows.filter((_, idx) => idx !== i))}
                     className="font-mono-rf text-[10px] font-bold text-neutral-600 hover:text-accent"
                   >
-                    REMOVE
+                    {t.remove}
                   </button>
                 </div>
               ))}
@@ -218,17 +220,17 @@ export function ChordOverrideEditor() {
               onClick={closeEditor}
               className="font-mono-rf text-[10px] font-bold tracking-[.1em] text-neutral-600 hover:text-accent"
             >
-              CANCEL
+              {t.cancel}
             </button>
             <div className="flex items-center gap-2">
               <button onClick={handleReset} className="font-mono-rf text-[10px] font-bold tracking-[.1em] text-accent">
-                RESET TO DEFAULT
+                {t.resetToDefault}
               </button>
               <button
                 onClick={handleConfirm}
                 className="bg-accent px-3 py-[6px] font-sans text-[11px] font-extrabold tracking-[.08em] text-white hover:bg-accent-600"
               >
-                CONFIRM
+                {t.confirm}
               </button>
             </div>
           </div>

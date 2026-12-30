@@ -2,6 +2,14 @@
 // Multiple-choice options are shuffled at play time; true/false keep order.
 // Questions whose answer depends on a key are NOT written here — those come
 // from the generators in trivia.ts so their answers are computed.
+//
+// The English text lives here; Portuguese and Spanish live in
+// triviaBank.text.{pt,es}.ts, keyed by item id, with the same option order
+// (so `answer` is shared across languages).
+import type { Locale } from "../../i18n/locales";
+import { ear } from "../../i18n/messages/ear";
+import { TRIVIA_TEXT_PT } from "./triviaBank.text.pt";
+import { TRIVIA_TEXT_ES } from "./triviaBank.text.es";
 
 export type TriviaTopic =
   | "Scales"
@@ -27,7 +35,12 @@ export interface TriviaItem {
   answer: number;
   explain: string;
   shuffle: boolean;
+  /** True/false items: the bare statement, without the "True or false:" prefix. */
+  statement?: string;
 }
+
+/** Translated text of one bank item: multiple choice (q/o) or true/false (s). */
+export type TriviaText = { q: string; o: string[]; e: string } | { s: string; e: string };
 
 function mc(
   id: string,
@@ -41,7 +54,17 @@ function mc(
 }
 
 function tf(id: string, level: 1 | 2 | 3, topic: TriviaTopic, statement: string, truth: boolean, explain: string): TriviaItem {
-  return { id, level, topic, question: `True or false: ${statement}`, options: ["True", "False"], answer: truth ? 0 : 1, explain, shuffle: false };
+  return {
+    id,
+    level,
+    topic,
+    question: ear.en.trueOrFalse(statement),
+    options: [ear.en.true, ear.en.false],
+    answer: truth ? 0 : 1,
+    explain,
+    shuffle: false,
+    statement,
+  };
 }
 
 export const TRIVIA_BANK: TriviaItem[] = [
@@ -159,3 +182,17 @@ export const TRIVIA_BANK: TriviaItem[] = [
   mc("a-31", 3, "Modulation", "What is a Neapolitan chord?", ["A major chord on the flat 2nd degree (♭II), often in first inversion", "A minor chord on the 6th degree", "A dominant 7 on the 2nd degree", "A diminished chord on the 4th degree"], "In C: D♭ major, usually as D♭/F leading to V."),
   mc("a-32", 3, "Modulation", "What is the most common modulation in a major-key piece?", ["To the dominant key (V)", "To the key a tritone away", "To the parallel minor", "To the key a half step down"], "It only adds one sharp, so most chords are shared."),
 ];
+
+const TRANSLATIONS: Partial<Record<Locale, Record<string, TriviaText>>> = { pt: TRIVIA_TEXT_PT, es: TRIVIA_TEXT_ES };
+
+/** Question, options and explanation of a bank item in `locale` (English if untranslated). */
+export function localizeTriviaItem(
+  item: TriviaItem,
+  locale: Locale
+): { question: string; options: string[]; explain: string } {
+  const text = TRANSLATIONS[locale]?.[item.id];
+  if (!text) return item;
+  const t = ear[locale];
+  if ("s" in text) return { question: t.trueOrFalse(text.s), options: [t.true, t.false], explain: text.e };
+  return { question: text.q, options: text.o, explain: text.e };
+}

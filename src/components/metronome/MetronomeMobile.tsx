@@ -2,14 +2,10 @@
 
 import { selectActiveSetlist, useSetlistStore, useToolStore, useTransportStore } from "@/lib/store";
 import { tempoMarking } from "@/lib/tempo";
-
-const SUBDIVISION_LABEL: Record<string, string> = {
-  quarters: "QUARTERS",
-  eighths: "EIGHTHS",
-  sixteenths: "SIXTEENTHS",
-};
+import { useT } from "@/lib/i18n";
 
 export function MetronomeMobile() {
+  const t = useT().metronome;
   const bpm = useTransportStore((s) => s.bpm);
   const meter = useTransportStore((s) => s.meter);
   const subdivision = useTransportStore((s) => s.subdivision);
@@ -35,7 +31,7 @@ export function MetronomeMobile() {
   return (
     <div className="flex flex-1 flex-col min-h-0">
       <div className="px-[18px] pt-4 font-mono-rf text-[10px] font-bold tracking-[.14em] text-neutral-700">
-        {tempoMarking(bpm)} · {meter[0]}/{meter[1]} · {running ? "RUNNING" : "STOPPED"}
+        {tempoMarking(bpm)} · {meter[0]}/{meter[1]} · {running ? t.running : t.stopped}
       </div>
 
       <div className="flex items-end gap-3 px-[18px] pb-[14px] pt-[2px]">
@@ -70,7 +66,7 @@ export function MetronomeMobile() {
           onClick={tapTempo}
           className="border-r-2 border-ink py-[14px] pl-3 text-left font-sans text-xs font-extrabold tracking-[.08em]"
         >
-          TAP
+          {t.tap}
         </button>
         <button onClick={() => nudgeBpm(1)} className="py-[14px] pl-3 text-left font-sans text-[20px] font-extrabold">
           +
@@ -79,22 +75,25 @@ export function MetronomeMobile() {
 
       <div className="grid grid-cols-2 border-b-2 border-divider">
         <button onClick={cycleSubdivision} className="border-r-2 border-divider py-[14px] pl-[18px] text-left">
-          <div className="font-mono-rf text-[9px] tracking-[.12em] text-neutral-600">SUBDIVISION</div>
-          <div className="mt-1 font-sans text-[17px] font-extrabold">{SUBDIVISION_LABEL[subdivision]}</div>
+          <div className="font-mono-rf text-[9px] tracking-[.12em] text-neutral-600">{t.subdivision}</div>
+          <div className="mt-1 font-sans text-[17px] font-extrabold">{t.subdivisions[subdivision]}</div>
         </button>
         <button onClick={cycleAccent} className="py-[14px] pl-[18px] text-left">
-          <div className="font-mono-rf text-[9px] tracking-[.12em] text-neutral-600">ACCENT</div>
+          <div className="font-mono-rf text-[9px] tracking-[.12em] text-neutral-600">{t.accent}</div>
           <div className="mt-1 font-sans text-[17px] font-extrabold">
-            {accentBeat === 0 ? "OFF" : `BEAT ${accentBeat}`}
+            {accentBeat === 0 ? t.off : t.beat(accentBeat)}
           </div>
         </button>
       </div>
 
       <button onClick={toggleTrainer} className="border-b-2 border-divider px-[18px] py-[14px] text-left">
         <div className="mb-[10px] flex justify-between font-mono-rf text-[10px] tracking-[.12em] text-neutral-700">
-          <span>TEMPO TRAINER{trainer.enabled ? "" : " · OFF"}</span>
           <span>
-            {trainer.from} → {trainer.to} / {trainer.bars} BARS
+            {t.tempoTrainer}
+            {trainer.enabled ? "" : ` · ${t.off}`}
+          </span>
+          <span>
+            {t.slashBars(trainer.from, trainer.to, trainer.bars)}
           </span>
         </div>
         <div className="relative h-3 bg-neutral-300">
@@ -107,14 +106,14 @@ export function MetronomeMobile() {
 
       <div className="min-h-0 flex-1 px-[18px] py-[14px]">
         <div className="mb-2 flex items-baseline justify-between gap-3 font-mono-rf text-[10px] tracking-[.12em] text-neutral-700">
-          <span className="truncate">SETLIST TEMPOS{setlist ? ` · ${setlist.name.toUpperCase()}` : ""}</span>
+          <span className="truncate">{t.setlistTempos}{setlist ? ` · ${setlist.name.toUpperCase()}` : ""}</span>
           <button onClick={() => setTool("setlist")} className="shrink-0 underline underline-offset-2">
-            {setlist ? "EDIT" : "SET LISTS"}
+            {setlist ? t.edit : t.setLists}
           </button>
         </div>
         {songs.length === 0 && (
           <p className="text-[12px] text-neutral-700">
-            {setlist ? "This set list has no songs yet." : "No active set list. Pick one under MENU → SET LISTS."}
+            {setlist ? t.noSongs : t.noActiveMobile}
           </p>
         )}
         <div className="flex flex-col">
@@ -135,7 +134,7 @@ export function MetronomeMobile() {
         onClick={toggleRunning}
         className="sticky bottom-[calc(46px+env(safe-area-inset-bottom))] z-30 border-t-2 border-ink bg-accent py-4 pl-[18px] text-left font-sans text-[13px] font-extrabold tracking-[.12em] text-white"
       >
-        {running ? "STOP CLICK" : "START CLICK"}
+        {running ? t.stopClick : t.startClick}
       </button>
     </div>
   );

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useSheetEditorStore } from "@/lib/store";
+import { useT } from "@/lib/i18n";
 
 // Section tagging UI (sheets-icd-v2.md §6.5). Add/rename/remove sections,
 // each showing its lines list + an "add line" affordance. `Section.label`
@@ -16,9 +17,9 @@ import { useSheetEditorStore } from "@/lib/store";
 // structure. No reordering UI: `Sheet.sections`/`Section.lines` array order
 // is exactly insertion order, and `addSection`/`addLine` always append by
 // default, so there's nothing to build for that (out of scope per the ICD).
-const LABEL_PRESETS = ["Verse", "Chorus", "Bridge", "Solo", "Intro", "Outro"];
 
 export function SectionEditor() {
+  const t = useT().sheets;
   const sections = useSheetEditorStore((s) => s.draft?.sections ?? []);
   const addSection = useSheetEditorStore((s) => s.addSection);
   const updateSectionLabel = useSheetEditorStore((s) => s.updateSectionLabel);
@@ -37,10 +38,10 @@ export function SectionEditor() {
 
   return (
     <div className="flex flex-col gap-4 border-b-2 border-ink p-[18px]">
-      <div className="font-mono-rf text-[10px] tracking-[.14em] text-neutral-600">SECTIONS</div>
+      <div className="font-mono-rf text-[10px] tracking-[.14em] text-neutral-600">{t.sections}</div>
 
       {sections.length === 0 && (
-        <p className="font-mono-rf text-[11px] text-neutral-500">No sections yet — add one below.</p>
+        <p className="font-mono-rf text-[11px] text-neutral-500">{t.noSectionsYet}</p>
       )}
 
       {sections.map((section) => (
@@ -50,20 +51,20 @@ export function SectionEditor() {
               type="text"
               value={section.label}
               onChange={(e) => updateSectionLabel(section.id, e.target.value)}
-              aria-label={`Section label`}
+              aria-label={t.sectionLabelAria}
               className="flex-1 border-2 border-ink bg-transparent px-2 py-1 font-sans text-[13px] font-extrabold outline-none focus-visible:outline-2 focus-visible:outline-accent"
             />
             <button
               onClick={() => removeSection(section.id)}
               className="shrink-0 font-mono-rf text-[10px] font-bold tracking-[.1em] text-neutral-600 hover:text-accent"
             >
-              REMOVE SECTION
+              {t.removeSection}
             </button>
           </div>
 
           <div className="flex flex-col">
             {section.lines.length === 0 && (
-              <div className="p-2 font-mono-rf text-[11px] text-neutral-500">No lines yet.</div>
+              <div className="p-2 font-mono-rf text-[11px] text-neutral-500">{t.noLinesYet}</div>
             )}
             {section.lines.map((line, i) => (
               <div
@@ -71,10 +72,10 @@ export function SectionEditor() {
                 className="flex items-center justify-between gap-2 border-b-2 border-divider px-2 py-[6px] last:border-b-0"
               >
                 <span className="min-w-0 flex-1 truncate font-mono-rf text-[11px] text-neutral-700">
-                  {line.lyrics.trim() === "" ? "(empty line)" : line.lyrics}
+                  {line.lyrics.trim() === "" ? t.emptyLine : line.lyrics}
                   {line.chordPlacements.length > 0 && (
                     <span className="ml-2 text-neutral-500">
-                      · {line.chordPlacements.length} chord{line.chordPlacements.length === 1 ? "" : "s"}
+                      · {t.chordCount(line.chordPlacements.length)}
                     </span>
                   )}
                 </span>
@@ -82,7 +83,7 @@ export function SectionEditor() {
                   onClick={() => removeLine(section.id, i)}
                   className="shrink-0 font-mono-rf text-[10px] font-bold tracking-[.1em] text-neutral-600 hover:text-accent"
                 >
-                  REMOVE
+                  {t.remove}
                 </button>
               </div>
             ))}
@@ -92,14 +93,14 @@ export function SectionEditor() {
             onClick={() => addLine(section.id)}
             className="w-full border-t-2 border-divider px-2 py-2 text-left font-mono-rf text-[10px] font-bold tracking-[.1em] text-accent"
           >
-            + ADD LINE
+            {t.addLine}
           </button>
         </div>
       ))}
 
       <div className="flex flex-col gap-2 border-2 border-dashed border-divider p-3">
         <div className="flex flex-wrap gap-[6px]">
-          {LABEL_PRESETS.map((preset) => (
+          {t.labelPresets.map((preset) => (
             <button
               key={preset}
               onClick={() => setNewLabel(preset)}
@@ -117,8 +118,8 @@ export function SectionEditor() {
             onKeyDown={(e) => {
               if (e.key === "Enter") handleAddSection();
             }}
-            placeholder="Section name (e.g. Verse 2)"
-            aria-label="New section name"
+            placeholder={t.sectionNamePlaceholder}
+            aria-label={t.newSectionAria}
             className="flex-1 border-2 border-ink bg-transparent px-2 py-2 font-mono-rf text-[12px] outline-none focus-visible:outline-2 focus-visible:outline-accent"
           />
           <button
@@ -126,7 +127,7 @@ export function SectionEditor() {
             disabled={newLabel.trim() === ""}
             className="bg-accent px-3 py-2 font-sans text-[11px] font-extrabold tracking-[.08em] text-white hover:bg-accent-600 disabled:opacity-40"
           >
-            + ADD SECTION
+            {t.addSection}
           </button>
         </div>
       </div>

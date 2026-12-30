@@ -1,6 +1,7 @@
 "use client";
 
-import { ToolId, TOOLS } from "@/lib/tools";
+import { ToolId, TOOL_IDS } from "@/lib/tools";
+import { useT } from "@/lib/i18n";
 import { selectActiveSetlist, useSetlistStore, useTransportStore, useTunerStore } from "@/lib/store";
 import { formatSemitoneShift } from "@/lib/music";
 import { TunerDesktop } from "../tuner/TunerDesktop";
@@ -18,24 +19,29 @@ export function DesktopShell({
   tool: ToolId;
   setTool: (t: ToolId) => void;
 }) {
-  const active = TOOLS.find((t) => t.id === tool)!;
+  const t = useT();
+  const s = t.shell;
+  const activeLabel = s.tools[tool].desktop;
   const bpm = useTransportStore((s) => s.bpm);
   const tuning = useTunerStore((s) => s.tuning);
   const activeSetlist = useSetlistStore(selectActiveSetlist);
   const shiftLabel = formatSemitoneShift(useTunerStore((s) => s.semitoneShift));
 
-  const sessionLabel =
+  const sessionLabel = s.session(
     tool === "tuner"
-      ? `SESSION: ${tuning.toUpperCase()}${shiftLabel ? ` ${shiftLabel}` : ""}`
+      ? `${t.tuner.tunings[tuning]}${shiftLabel ? ` ${shiftLabel}` : ""}`
       : tool === "metronome"
-      ? `SESSION: ${bpm} BPM`
+      ? `${bpm} BPM`
       : tool === "games"
-      ? "SESSION: EAR TRAINING"
+      ? s.sessionEarTraining
       : tool === "concepts"
-      ? "SESSION: THEORY"
+      ? s.sessionTheory
       : tool === "setlist"
-      ? `SESSION: ${activeSetlist ? activeSetlist.name.toUpperCase() : "NO ACTIVE SET"}`
-      : "SESSION: RIFF";
+      ? activeSetlist
+        ? activeSetlist.name.toUpperCase()
+        : s.sessionNoActiveSet
+      : "RIFF"
+  );
 
   return (
     <div className="flex h-dvh w-full flex-col bg-bg">
@@ -43,7 +49,7 @@ export function DesktopShell({
         <div className="flex items-baseline gap-4">
           <span className="font-sans text-[26px] font-black leading-none tracking-[-.03em]">RIFF</span>
           <span className="font-mono-rf text-[10px] tracking-[.16em] text-neutral-700">
-            PRACTICE DESK · {active.desktopLabel}
+            {s.practiceDesk} · {activeLabel}
           </span>
         </div>
         <div className="flex gap-[2px]">
@@ -51,34 +57,42 @@ export function DesktopShell({
             {sessionLabel}
           </span>
           <span className="border-2 border-ink px-3 py-[9px] font-sans text-[10px] font-extrabold tracking-[.1em]">
-            INSTALL APP
+            {s.installApp}
           </span>
         </div>
       </header>
 
       <div className="grid min-h-0 flex-1 grid-cols-[196px_1fr_400px]">
         <div className="flex min-h-0 flex-col border-r-2 border-ink">
-          {TOOLS.map((t, i) => (
+          {TOOL_IDS.map((id, i) => (
             <button
-              key={t.id}
-              onClick={() => setTool(t.id)}
+              key={id}
+              onClick={() => setTool(id)}
               className={`py-[14px] pl-4 pr-2 text-left font-sans text-[13px] font-extrabold ${
-                tool === t.id
+                tool === id
                   ? "border-b-2 border-ink bg-accent text-white"
-                  : `border-b-2 ${i === TOOLS.length - 1 ? "border-ink" : "border-divider"}`
+                  : `border-b-2 ${i === TOOL_IDS.length - 1 ? "border-ink" : "border-divider"}`
               }`}
             >
-              {t.desktopLabel}
+              {s.tools[id].desktop}
             </button>
           ))}
           <p className="p-4 text-[11px] leading-[1.5] text-neutral-700">
             {tool === "metronome" ? (
               <>
-                Space starts and stops the click. <b>[</b> and <b>]</b> nudge tempo by one BPM.
+                {s.hintMetronome[0]}
+                <b>[</b>
+                {s.hintMetronome[1]}
+                <b>]</b>
+                {s.hintMetronome[2]}
               </>
             ) : (
               <>
-                Keyboard: <b>1</b>–<b>8</b> switches tool, <b>space</b> starts the click.
+                {s.hintGeneral[0]}
+                <b>1</b>–<b>8</b>
+                {s.hintGeneral[1]}
+                <b>{s.hintSpace}</b>
+                {s.hintGeneral[2]}
               </>
             )}
           </p>
@@ -92,7 +106,7 @@ export function DesktopShell({
         {tool === "concepts" && <ConceptsDesktop />}
         {(tool === "loop" || tool === "beats") && (
           <>
-            <Placeholder label={active.desktopLabel} />
+            <Placeholder label={activeLabel} />
             <div className="border-l-2 border-ink" />
           </>
         )}

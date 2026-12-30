@@ -404,23 +404,27 @@ export function exportProgress(p: GamesProgress, now = new Date()): string {
   return JSON.stringify({ format: EXPORT_FORMAT, version: EXPORT_VERSION, exportedAt: now.toISOString(), progress: p }, null, 2);
 }
 
-export type ImportResult = { ok: true; progress: GamesProgress } | { ok: false; error: string };
+export type ImportErrorCode = "bad-json" | "wrong-format" | "newer-version" | "corrupt";
+
+export type ImportResult =
+  | { ok: true; progress: GamesProgress }
+  | { ok: false; code: ImportErrorCode; error: string };
 
 export function importProgress(json: string): ImportResult {
   let parsed: unknown;
   try {
     parsed = JSON.parse(json);
   } catch {
-    return { ok: false, error: "That file isn't valid JSON." };
+    return { ok: false, code: "bad-json", error: "That file isn't valid JSON." };
   }
   if (!isObj(parsed) || parsed.format !== EXPORT_FORMAT) {
-    return { ok: false, error: "That file isn't a RIFF games progress export." };
+    return { ok: false, code: "wrong-format", error: "That file isn't a RIFF games progress export." };
   }
   if (typeof parsed.version !== "number" || parsed.version > EXPORT_VERSION) {
-    return { ok: false, error: "That export is from a newer version of RIFF." };
+    return { ok: false, code: "newer-version", error: "That export is from a newer version of RIFF." };
   }
   if (!isPlausibleProgress(parsed.progress)) {
-    return { ok: false, error: "The progress data in that file is incomplete or corrupt." };
+    return { ok: false, code: "corrupt", error: "The progress data in that file is incomplete or corrupt." };
   }
   const base = emptyProgress();
   return {

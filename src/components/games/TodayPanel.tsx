@@ -3,9 +3,11 @@
 import { currentStreak, localDayKey } from "@/lib/ear/progress";
 import { useGamesProgressStore } from "@/lib/ear/gamesStore";
 import { Meter, MonoLabel } from "./ui";
+import { useT } from "@/lib/i18n";
 
 /** Today's XP toward the daily goal + current streak. */
 export function TodayPanel({ compact = false }: { compact?: boolean }) {
+  const t = useT().games;
   const progress = useGamesProgressStore((s) => s.progress);
   const today = localDayKey(new Date());
   const day = progress.days[today];
@@ -16,7 +18,9 @@ export function TodayPanel({ compact = false }: { compact?: boolean }) {
   return (
     <div className="px-[18px] py-[14px]">
       <div className="flex items-baseline justify-between">
-        <MonoLabel>TODAY · {day?.goalMet ? "GOAL MET" : `${Math.max(0, goal - xp)} XP TO GOAL`}</MonoLabel>
+        <MonoLabel>
+          {t.today} · {day?.goalMet ? t.goalMet : t.xpToGoal(Math.max(0, goal - xp))}
+        </MonoLabel>
         <MonoLabel>
           {xp} / {goal} XP
         </MonoLabel>
@@ -27,7 +31,8 @@ export function TodayPanel({ compact = false }: { compact?: boolean }) {
           {streak}
         </span>
         <span className="pb-[6px] font-mono-rf text-[11px] font-bold tracking-[.12em] text-neutral-600">
-          DAY STREAK{streak > 0 && !day?.goalMet ? " · PLAY TODAY TO KEEP IT" : ""}
+          {t.dayStreak}
+          {streak > 0 && !day?.goalMet ? ` · ${t.playTodayToKeep}` : ""}
         </span>
       </div>
     </div>

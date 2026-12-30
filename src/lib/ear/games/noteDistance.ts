@@ -11,6 +11,8 @@ import {
   prettyNote,
 } from "../theory";
 import type { AudioSpec, GenerateArgs, Question } from "./types";
+import type { Locale } from "../../i18n/locales";
+import { ear } from "../../i18n/messages/ear";
 
 const LEVEL_ADDS: IntervalId[][] = [
   ["m3", "M3", "P4", "P5"],
@@ -20,13 +22,6 @@ const LEVEL_ADDS: IntervalId[][] = [
   [],
 ];
 
-export const INTERVAL_LEVEL_INFO = [
-  "Minor & major 3rd, perfect 4th & 5th · going up",
-  "+ Major 2nd, major 6th, octave · going up",
-  "+ Minor 2nd, minor 6th, both 7ths · going up",
-  "+ Tritone · up and down",
-  "Everything · up, down and played together",
-];
 
 export function intervalsForLevel(level: number): IntervalId[] {
   const set = LEVEL_ADDS.slice(0, Math.max(1, Math.min(level, LEVEL_ADDS.length))).flat();
@@ -38,9 +33,9 @@ export function intervalItemKey(id: IntervalId): string {
   return `interval:${id}`;
 }
 
-export function intervalLabelForKey(itemKey: string): string {
+export function intervalLabelForKey(itemKey: string, locale: Locale = "en"): string {
   const id = itemKey.replace(/^interval:/, "") as IntervalId;
-  return INTERVALS.find((i) => i.id === id)?.name ?? itemKey;
+  return ear[locale].intervals[id] ?? itemKey;
 }
 
 type Mode = "up" | "down" | "together";
@@ -51,7 +46,8 @@ function modeForLevel(level: number, rng: () => number): Mode {
   return pick<Mode>(["up", "down", "together"], rng);
 }
 
-export function generateIntervalQuestion({ level, stats, history, now, rng }: GenerateArgs): Question {
+export function generateIntervalQuestion({ level, stats, history, now, rng, locale = "en" }: GenerateArgs): Question {
+  const t = ear[locale];
   const ids = intervalsForLevel(level);
   const itemKey = pickWeighted(ids.map(intervalItemKey), stats, history, now, rng);
   const interval = getInterval(itemKey.replace("interval:", "") as IntervalId);
@@ -73,27 +69,28 @@ export function generateIntervalQuestion({ level, stats, history, now, rng }: Ge
 
   const [firstNote, secondNote] = mode === "down" ? [pair.second, pair.first] : [pair.first, pair.second];
   const arrow = mode === "down" ? "↓" : mode === "together" ? "+" : "↑";
-  const modeText = mode === "down" ? "descending" : mode === "together" ? "played together" : "ascending";
+  const modeText = t.intervalModes[mode];
+  const name = t.intervals[interval.id];
 
   return {
     game: "interval",
     itemKey,
     answerKey: itemKey,
     prompt:
-      mode === "together"
-        ? "Both notes sound at once. How far apart are they?"
-        : `How far is the second note from the first? (${modeText})`,
-    choices: ids.map((id) => ({ key: intervalItemKey(id), label: getInterval(id).name })),
+      mode === "together" ? t.intervalPromptTogether : t.intervalPrompt(modeText),
+    choices: ids.map((id) => ({ key: intervalItemKey(id), label: t.intervals[id] })),
     audio,
     choiceAudio,
     context: { kind: "chord", midis: buildChordMidis(midiAtOrAbove(key, 48), "maj") },
     reveal: {
-      title: interval.name,
+      title: name,
       lines: [
-        `In ${prettyNote(key)} major: ${prettyNote(firstNote.name)} (${firstNote.degree}) ${arrow} ${prettyNote(
-          secondNote.name
-        )} (${secondNote.degree}) · ${interval.semitones} semitones`,
-        `Think: “${interval.song}”${mode === "up" ? "" : " (ascending)"}`,
+        t.intervalInKey(
+          t.major(prettyNote(key)),
+          `${prettyNote(firstNote.name)} (${firstNote.degree}) ${arrow} ${prettyNote(secondNote.name)} (${secondNote.degree})`,
+          interval.semitones
+        ),
+        t.think(t.intervalSongs[interval.id], mode !== "up"),
       ],
       midis: [low, high],
     },

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Annotation, useSheetEditorStore } from "@/lib/store";
+import { useT } from "@/lib/i18n";
 
 // Annotation tools (sheets-icd-v2.md §6.8). Note: attach to a line (or, per
 // Assumption J, a "section" — sugar over targeting that section's
@@ -48,6 +49,7 @@ export interface AnnotationEditorProps {
 type DraftKind = "note" | "highlight";
 
 export function AnnotationEditor({ sectionId, lineIndex, label }: AnnotationEditorProps) {
+  const t = useT().sheets;
   const lyricsLength = useSheetEditorStore(
     (s) => s.draft?.sections.find((sec) => sec.id === sectionId)?.lines[lineIndex]?.lyrics.length ?? 0
   );
@@ -117,20 +119,20 @@ export function AnnotationEditor({ sectionId, lineIndex, label }: AnnotationEdit
     <div className="flex flex-col gap-2 border-2 border-divider p-2">
       <div className="flex items-center justify-between">
         <span className="font-mono-rf text-[10px] tracking-[.1em] text-neutral-600">
-          {label ?? `LINE ${lineIndex + 1}`} ANNOTATIONS
+          {t.annotations(label ?? t.lineN(lineIndex + 1))}
         </span>
         <div className="flex gap-2">
           <button onClick={() => openNewForm("note")} className="font-mono-rf text-[10px] font-bold text-accent">
-            + NOTE
+            {t.addNote}
           </button>
           <button onClick={() => openNewForm("highlight")} className="font-mono-rf text-[10px] font-bold text-accent">
-            + HIGHLIGHT
+            {t.addHighlight}
           </button>
         </div>
       </div>
 
       {targetAnnotations.length === 0 && !formOpen && (
-        <p className="font-mono-rf text-[11px] text-neutral-500">No annotations yet.</p>
+        <p className="font-mono-rf text-[11px] text-neutral-500">{t.noAnnotations}</p>
       )}
 
       {targetAnnotations.length > 0 && (
@@ -142,21 +144,21 @@ export function AnnotationEditor({ sectionId, lineIndex, label }: AnnotationEdit
             >
               <span className="min-w-0 flex-1 truncate font-mono-rf text-[11px] text-neutral-700">
                 {a.type === "note"
-                  ? `NOTE: ${a.content}`
-                  : `HIGHLIGHT ${a.target.range ? `[${a.target.range[0]}, ${a.target.range[1]})` : "(whole line)"}`}
+                  ? t.noteItem(a.content ?? "")
+                  : t.highlightItem(a.target.range ? `[${a.target.range[0]}, ${a.target.range[1]})` : t.wholeLineParen)}
               </span>
               <div className="flex shrink-0 gap-2">
                 <button
                   onClick={() => openEditForm(a)}
                   className="font-mono-rf text-[10px] font-bold text-neutral-600 hover:text-accent"
                 >
-                  EDIT
+                  {t.edit}
                 </button>
                 <button
                   onClick={() => removeAnnotation(a.id)}
                   className="font-mono-rf text-[10px] font-bold text-neutral-600 hover:text-accent"
                 >
-                  REMOVE
+                  {t.remove}
                 </button>
               </div>
             </div>
@@ -174,7 +176,7 @@ export function AnnotationEditor({ sectionId, lineIndex, label }: AnnotationEdit
                 kind === "note" ? "bg-accent text-white" : "bg-neutral-200"
               }`}
             >
-              NOTE
+              {t.note}
             </button>
             <button
               onClick={() => setKind("highlight")}
@@ -183,7 +185,7 @@ export function AnnotationEditor({ sectionId, lineIndex, label }: AnnotationEdit
                 kind === "highlight" ? "bg-accent text-white" : "bg-neutral-200"
               }`}
             >
-              HIGHLIGHT
+              {t.highlight}
             </button>
           </div>
 
@@ -192,20 +194,20 @@ export function AnnotationEditor({ sectionId, lineIndex, label }: AnnotationEdit
               value={content}
               onChange={(e) => setContent(e.target.value)}
               rows={2}
-              placeholder="Note text (required)"
-              aria-label="Note text"
+              placeholder={t.notePlaceholder}
+              aria-label={t.noteAria}
               className="w-full resize-none border-2 border-ink bg-transparent px-2 py-2 font-mono-rf text-[12px] text-ink outline-none focus-visible:outline-2 focus-visible:outline-accent"
             />
           ) : (
             <div className="flex flex-col gap-2">
               <label className="flex items-center gap-2 font-mono-rf text-[11px] text-ink">
                 <input type="checkbox" checked={wholeLine} onChange={(e) => setWholeLine(e.target.checked)} />
-                Whole line
+                {t.wholeLine}
               </label>
               {!wholeLine && (
                 <div className="flex items-center gap-2">
                   <label className="flex flex-col gap-1">
-                    <span className="font-mono-rf text-[10px] text-neutral-600">START</span>
+                    <span className="font-mono-rf text-[10px] text-neutral-600">{t.start}</span>
                     <input
                       type="number"
                       min={0}
@@ -216,7 +218,7 @@ export function AnnotationEditor({ sectionId, lineIndex, label }: AnnotationEdit
                     />
                   </label>
                   <label className="flex flex-col gap-1">
-                    <span className="font-mono-rf text-[10px] text-neutral-600">END</span>
+                    <span className="font-mono-rf text-[10px] text-neutral-600">{t.end}</span>
                     <input
                       type="number"
                       min={0}
@@ -236,14 +238,14 @@ export function AnnotationEditor({ sectionId, lineIndex, label }: AnnotationEdit
               onClick={closeForm}
               className="font-mono-rf text-[10px] font-bold tracking-[.1em] text-neutral-600 hover:text-accent"
             >
-              CANCEL
+              {t.cancel}
             </button>
             <button
               onClick={handleSubmit}
               disabled={kind === "note" && content.trim() === ""}
               className="bg-accent px-3 py-[6px] font-sans text-[11px] font-extrabold tracking-[.08em] text-white hover:bg-accent-600 disabled:opacity-40"
             >
-              {editingId ? "SAVE" : "ADD"}
+              {editingId ? t.save : t.add}
             </button>
           </div>
         </div>

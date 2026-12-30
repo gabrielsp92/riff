@@ -2,20 +2,12 @@
 
 import { ClickSound, selectActiveSetlist, useSetlistStore, useToolStore, useTransportStore } from "@/lib/store";
 import { tempoMarking } from "@/lib/tempo";
+import { useT } from "@/lib/i18n";
 
-const SUBDIVISION_LABEL: Record<string, string> = {
-  quarters: "QUARTERS",
-  eighths: "EIGHTHS",
-  sixteenths: "SIXTEENTHS",
-};
-
-const CLICK_SOUNDS: { id: ClickSound; label: string }[] = [
-  { id: "woodblock", label: "WOODBLOCK" },
-  { id: "rim", label: "RIM" },
-  { id: "beep", label: "BEEP" },
-];
+const CLICK_SOUNDS: ClickSound[] = ["woodblock", "rim", "beep"];
 
 export function MetronomeDesktop() {
+  const t = useT().metronome;
   const bpm = useTransportStore((s) => s.bpm);
   const meter = useTransportStore((s) => s.meter);
   const subdivision = useTransportStore((s) => s.subdivision);
@@ -44,10 +36,10 @@ export function MetronomeDesktop() {
       <div className="flex min-w-0 flex-col">
         <div className="flex justify-between border-b-2 border-ink px-[22px] py-[14px] font-mono-rf text-[10px] tracking-[.14em] text-neutral-700">
           <button onClick={cycleSubdivision} className="text-left">
-            {tempoMarking(bpm)} · {meter[0]}/{meter[1]} · {SUBDIVISION_LABEL[subdivision]}
+            {tempoMarking(bpm)} · {meter[0]}/{meter[1]} · {t.subdivisions[subdivision]}
           </button>
           <span>
-            {running ? "RUNNING" : "STOPPED"} · BAR {currentBar}
+            {running ? t.running : t.stopped} · {t.bar(currentBar)}
           </span>
         </div>
 
@@ -83,7 +75,7 @@ export function MetronomeDesktop() {
             onClick={tapTempo}
             className="border-r-2 border-ink py-4 pl-[14px] text-left font-sans text-xs font-extrabold tracking-[.08em]"
           >
-            TAP TEMPO
+            {t.tapTempo}
           </button>
           <button
             onClick={() => nudgeBpm(1)}
@@ -95,15 +87,15 @@ export function MetronomeDesktop() {
             onClick={toggleRunning}
             className="bg-accent py-4 pl-[14px] text-left font-sans text-xs font-extrabold tracking-[.08em] text-white"
           >
-            {running ? "STOP" : "START"}
+            {running ? t.stop : t.start}
           </button>
         </div>
 
         <button onClick={toggleTrainer} className="min-h-0 flex-1 px-[22px] py-4 text-left">
           <div className="mb-[10px] flex justify-between font-mono-rf text-[10px] tracking-[.12em] text-neutral-700">
             <span>
-              TEMPO TRAINER{trainer.enabled ? "" : " · OFF"} · {trainer.from} → {trainer.to} OVER{" "}
-              {trainer.bars} BARS
+              {t.tempoTrainer}
+              {trainer.enabled ? "" : ` · ${t.off}`} · {t.overBars(trainer.from, trainer.to, trainer.bars)}
             </span>
             <span>{trainer.enabled ? trainerProgress : 0}%</span>
           </div>
@@ -118,14 +110,14 @@ export function MetronomeDesktop() {
 
       <div className="flex min-h-0 flex-col border-l-2 border-ink">
         <div className="flex items-baseline justify-between gap-3 border-b-2 border-ink px-[18px] py-[14px] font-mono-rf text-[10px] tracking-[.14em] text-neutral-700">
-          <span className="truncate">SETLIST TEMPOS{setlist ? ` · ${setlist.name.toUpperCase()}` : ""}</span>
+          <span className="truncate">{t.setlistTempos}{setlist ? ` · ${setlist.name.toUpperCase()}` : ""}</span>
           <button onClick={() => setTool("setlist")} className="shrink-0 underline underline-offset-2 hover:text-ink">
-            {setlist ? "EDIT" : "SET LISTS"}
+            {setlist ? t.edit : t.setLists}
           </button>
         </div>
         {songs.length === 0 && (
           <p className="border-b-2 border-divider px-[18px] py-[14px] text-[12px] text-neutral-700">
-            {setlist ? "This set list has no songs yet." : "No active set list. Pick one under SET LISTS."}
+            {setlist ? t.noSongs : t.noActiveDesktop}
           </p>
         )}
         {songs.map((s) => (
@@ -148,18 +140,18 @@ export function MetronomeDesktop() {
 
         <div className="min-h-0 flex-1 px-[18px] py-4">
           <div className="mb-[10px] font-mono-rf text-[10px] tracking-[.14em] text-neutral-700">
-            CLICK SOUND
+            {t.clickSound}
           </div>
           <div className="flex flex-col gap-[2px]">
-            {CLICK_SOUNDS.map((c) => (
+            {CLICK_SOUNDS.map((id) => (
               <button
-                key={c.id}
-                onClick={() => setClickSound(c.id)}
+                key={id}
+                onClick={() => setClickSound(id)}
                 className={`px-3 py-[10px] text-left font-sans text-xs font-extrabold ${
-                  clickSound === c.id ? "bg-accent text-white" : "bg-neutral-200"
+                  clickSound === id ? "bg-accent text-white" : "bg-neutral-200"
                 }`}
               >
-                {c.label}
+                {t.clickSounds[id]}
               </button>
             ))}
           </div>

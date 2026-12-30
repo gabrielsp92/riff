@@ -1,5 +1,8 @@
+"use client";
+
 // Small Modernist building blocks shared by the Games screens.
 import type { ReactNode } from "react";
+import { useT } from "@/lib/i18n";
 
 export function MonoLabel({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
@@ -35,13 +38,14 @@ export function Meter({ value, className = "" }: { value: number; className?: st
   );
 }
 
-export function BackButton({ onClick, children = "← GAMES" }: { onClick: () => void; children?: ReactNode }) {
+export function BackButton({ onClick, children }: { onClick: () => void; children?: ReactNode }) {
+  const t = useT().games;
   return (
     <button
       onClick={onClick}
       className="min-h-[44px] border-b-2 border-divider px-[18px] py-3 text-left font-mono-rf text-[10px] font-bold tracking-[.14em] text-neutral-700"
     >
-      {children}
+      {children ?? t.back}
     </button>
   );
 }
